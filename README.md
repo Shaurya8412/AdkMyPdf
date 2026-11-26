@@ -1,0 +1,327 @@
+# AskMyPdf: Production-Grade RAG Backend & Semantic Document Engine
+
+AskMyPdf was built from first principles as a hands-on, zero-black-box implementation of a production-ready Retrieval-Augmented Generation (RAG) backend without relying on abstracted orchestration frameworks like LangChain or LlamaIndex.
+
+PDFs are securely uploaded, validated, parsed page-by-page using PyMuPDF, split with a recursive character chunker, embedded locally via Sentence-Transformers, and indexed in FAISS for fast cosine similarity search. When a user queries their documents, retrieved semantic chunks are enriched via **Neighbor Expansion**, passed through an exponential-backoff LLM client (Groq / OpenAI-compatible), and synthesized into an accurate, grounded answer with strict user data isolation.
+
+> [!NOTE]
+> **Project Status: Active Work-in-Progress (Partial Implementation)**  
+> This repository contains the complete core backend API and end-to-end integration test suite (Phases 1–6, 133 passing tests).  
+> A web frontend UI, asynchronous background job queue (Celery/Redis for large document uploads), and containerized cloud deployment (Phase 7) are currently on the active roadmap.
+
+---
+
+## Architecture Diagram
+
+```mermaid
+flowchart TD
+    User(["👤 Authenticated User"])
+
+    subgraph ClientLayer["Client & Consumers (In Progress / API)"]
+        APIClient["REST Client / Swagger UI<br/><code>http://localhost:8000/docs</code>"]
+    end
+
+    subgraph Backend["FastAPI Backend (app/)"]
+        App["FastAPI Engine & Middleware<br/><code>app/main.py</code> · <code>logging_config.py</code>"]
+
+        subgraph SecurityModule["Auth & Security"]
+            Auth["Argon2id & JWT Auth<br/><code>app/api/auth.py</code> · <code>security/auth.py</code>"]
+            RateLimit["Sliding Window Rate Limiter<br/><code>app/core/rate_limit.py</code>"]
+        end
+
+        subgraph IngestionFlow["Document Ingestion Pipeline"]
+            DocUpload["Upload & Validation<br/><code>app/api/documents.py</code>"]
+            Parser["PDF Extraction<br/><code>PyMuPDF / pdf_processor.py</code>"]
+            Chunker["Recursive Chunking<br/><code>chunker.py (700/150)</code>"]
+        end
+
+        subgraph RAGFlow["RAG & Chat Pipeline"]
+            Search["Semantic Search<br/><code>app/api/search.py</code> · <code>retrieval.py</code>"]
+            Neighbor["Neighbor Expansion<br/><code>app/services/rag_service.py</code>"]
+            LLMClient["LLM Client + Retry<br/><code>llm_client.py</code>"]
+        end
+    end
+
+    subgraph LocalModels["Local ML Engine"]
+        STEmbeddings["Sentence-Transformers<br/><code>all-MiniLM-L6-v2 (384-dim)</code>"]
+        FAISSIndex["FAISS Vector Store<br/><code>IndexFlatIP (Cosine)</code>"]
+    end
+
+    subgraph ExternalAI["External AI Services"]
+        GroqLLM["Groq / OpenAI LLM<br/><code>openai/gpt-oss-120b</code>"]
+    end
+
+    subgraph Persistence["Storage Layer"]
+        SQLite[("SQLite Database<br/><code>storage/app.db</code>")]
+        PDFStore[("Local Disk Files<br/><code>storage/uploads/&lt;user_id&gt;/</code>")]
+        IndexStore[("Index Files<br/><code>storage/indexes/&lt;doc_id&gt;.index</code>")]
+    end
+
+    %% User & Client Flows
+    User -->|"Bearer Token / Requests"| APIClient
+    APIClient -->|"HTTP REST API"| App
+    App --> RateLimit
+    RateLimit --> Auth
+
+    %% Document Ingestion Flow
+    App -->|"POST /documents/upload"| DocUpload
+    DocUpload -->|"Stream file (<= 20MB, <= 150 pgs)"| PDFStore
+    DocUpload -->|"Extract text & pages"| Parser
+    Parser -->|"Page text"| Chunker
+    Chunker -->|"Text chunks"| STEmbeddings
+    STEmbeddings -->|"Dense 384-dim vectors"| FAISSIndex
+    FAISSIndex -->|"Serialize to disk"| IndexStore
+    DocUpload -->|"Save user doc & chunk metadata"| SQLite
+
+    %% Retrieval & Chat Flow
+    App -->|"POST /chat or /search"| Search
+    Search -->|"Embed user question"| STEmbeddings
+    Search -->|"Vector similarity search"| FAISSIndex
+    FAISSIndex -->|"Top-K matches (Score >= 0.25)"| Search
+    Search -->|"Top chunks"| Neighbor
+    Neighbor -->|"Fetch contiguous chunk +/- 1"| SQLite
+    Neighbor -->|"Expanded context + question"| LLMClient
+    LLMClient -->|"API call with exponential backoff"| GroqLLM
+    GroqLLM -->|"Grounded answer"| App
+    App -->|"Synthesized response + source citations"| APIClient
+```
+
+---
+
+## How AskMyPdf Works
+
+AskMyPdf is architected around six core engineering subsystems:
+
+### 1. User Authentication & Multi-Tenant Isolation (Phase 2)
+- **Password Hashing:** Uses state-of-the-art **Argon2id** via `pwdlib` with memory-hard parameters resistant to GPU cracking.
+- **Stateless Session:** Issues standard HS256 JWT bearer tokens with configurable expiration.
+- **Timing Equalization:** Constant-time password verification prevents timing side-channel attacks; nonexistent users run a dummy hash verification to keep response times identical.
+- **Ownership Enforcement:** All document records, FAISS index lookups, and chunk metadata queries are scoped to `current_user.id` at the database query level, returning 404 for unauthorized accesses.
+
+### 2. Document Ingestion & Validation (Phase 3)
+- **Streamed Uploads:** Uploaded files are streamed to disk chunks to prevent memory spikes on large uploads.
+- **PDF Signature Check:** Verifies magic bytes (`%PDF-`) to reject renamed binaries or malicious file extensions.
+- **PyMuPDF Parsing:** Extracts clean text per page while preserving page numbers.
+- **Page Capping:** Limits PDFs to 150 pages (`MAX_PDF_PAGES=150`) to maintain deterministic request latency during single-request processing.
+
+### 3. Recursive Character Chunking (Phase 3)
+- Splitting happens per-page using a hierarchical character-based recursive chunker (`app/services/chunker.py`).
+- Defaults: target chunk size of 700 characters with 150-character sliding overlap.
+- Splits cleanly on paragraph breaks (`\n\n`), newlines (`\n`), and spaces (` `) before falling back to hard character boundaries, preventing broken sentences.
+
+### 4. Local Vector Embeddings & FAISS Indexing (Phase 4)
+- **Zero Cloud API Costs:** Chunks are embedded locally using `sentence-transformers` (`all-MiniLM-L6-v2`), generating normalized 384-dimensional dense vectors.
+- **FAISS Engine:** Vectors are indexed in an in-memory `IndexFlatIP` (Inner Product). Since vectors are L2-normalized upon entry, inner product equals cosine similarity.
+- **Disk Persistence:** Each document's vector index is saved under `storage/indexes/<doc_id>.index`, enabling per-document modularity and clean deletion.
+
+### 5. Semantic Retrieval & Neighbor Expansion (Phase 5 & 5.1)
+- **Similarity Threshold:** Queries filter out irrelevant results with a configurable cutoff (`MIN_SCORE=0.25`).
+- **Neighbor Expansion:** Isolated chunks can lose context that crosses chunk boundaries. After retrieving the top-$K$ best matches, the retrieval engine queries SQLite for the immediate succeeding chunk (`chunk_index + 1`). If adjacent and not already in the match set, it is merged into the prompt context to restore paragraph coherence.
+
+### 6. Grounded LLM Chat, Retry Logic & Rate Limiting (Phase 6)
+- **LLM Synthesis:** Communicates with Groq / OpenAI-compatible endpoints (defaulting to `openai/gpt-oss-120b`).
+- **Transient Failure Handling:** Automatic exponential backoff retry for transient network glitches, 429 rate limits, and 5xx upstream server errors (`app/services/llm_client.py`).
+- **Sliding Window Rate Limiter:** Protects expensive endpoints (`/auth/login`, `/documents/upload`, `/chat`) with an in-memory sliding window limiter (`app/core/rate_limit.py`).
+- **Traceability:** Every request receives a unique UUIDv4 `X-Request-ID` logged alongside method, route, duration in milliseconds, and status codes.
+
+---
+
+## Current Status & Roadmap (Why It Is Partial)
+
+| Feature / Area | Status | Notes |
+|---|---|---|
+| **Core RAG Engine** | ✅ Complete | Recursive chunking, embeddings, FAISS search, neighbor expansion |
+| **Authentication & RBAC** | ✅ Complete | Argon2id, JWT, multi-tenant query-level scoping |
+| **API Endpoints** | ✅ Complete | Full CRUD for documents, `/auth`, `/search`, `/chat`, `/health`, `/ready` |
+| **Test Suite** | ✅ Complete | 133 unit & integration tests passing (`pytest`) |
+| **Resilience & Rate Limiting** | ✅ Complete | In-memory sliding window limiter & LLM exponential retry |
+| **Frontend UI** | 🚧 Planned | Web interface (React / Next.js or Streamlit dashboard) |
+| **Background Processing** | 🚧 Planned | Offload ingestion of 100+ page PDFs to Celery / Redis background queue |
+| **Database Migrations** | 🚧 Planned | Introduce Alembic for schema migrations |
+| **Containerization** | 🚧 Planned | Dockerfile & Docker Compose deployment configuration |
+
+---
+
+## Repository Structure
+
+```text
+AskMyPdf/
+├── app/
+│   ├── api/                          # FastAPI route handlers
+│   │   ├── auth.py                   # User registration, login, and profile
+│   │   ├── chat.py                   # RAG question-answering with LLM synthesis
+│   │   ├── documents.py              # PDF upload, document listing, deletion
+│   │   └── search.py                 # Direct semantic vector search
+│   ├── core/                         # Configuration and cross-cutting concerns
+│   │   ├── config.py                 # Pydantic Settings (.env configuration)
+│   │   ├── logging_config.py         # Request logging and X-Request-ID middleware
+│   │   └── rate_limit.py             # Sliding-window in-memory rate limiter
+│   ├── db/                           # Database layer
+│   │   ├── database.py               # SQLAlchemy engine, sessionmaker, and Base
+│   │   └── models.py                 # User, Document, and Chunk ORM tables
+│   ├── schemas/                      # Pydantic validation schemas
+│   │   ├── auth.py                   # Token, login, user schemas
+│   │   ├── chat.py                   # Chat request & response schemas
+│   │   ├── documents.py              # Document metadata schemas
+│   │   └── search.py                 # Query & search hit schemas
+│   ├── security/                     # Cryptographic operations
+│   │   └── auth.py                   # Argon2id hashing & JWT encode/decode
+│   ├── services/                     # Domain services (RAG pipeline)
+│   │   ├── chunker.py                # Recursive character text chunker
+│   │   ├── embeddings.py             # Sentence-Transformers local embedding model
+│   │   ├── llm_client.py             # Groq/OpenAI client with retry backoff
+│   │   ├── pdf_processor.py          # PyMuPDF parser & page validation
+│   │   ├── rag_service.py            # RAG orchestration & prompt preparation
+│   │   ├── retrieval.py              # FAISS search & neighbor chunk expansion
+│   │   └── vector_store.py           # FAISS index builder, searcher & serializer
+│   └── main.py                       # FastAPI application setup & lifespan
+│
+├── scripts/                          # Diagnostic & evaluation tools
+│   ├── check_chunk_lengths.py        # Chunk size distribution validator
+│   ├── eval_chat.py                  # End-to-end question-answer evaluator
+│   └── eval_retrieval.py             # Vector retrieval hit-rate evaluator
+│
+├── tests/                            # Comprehensive test suite (133 tests)
+│   ├── conftest.py                   # Test fixtures, DB overrides & mock models
+│   ├── test_auth.py                  # Authentication & timing equalization tests
+│   ├── test_chat.py                  # Chat endpoint & grounding tests
+│   ├── test_chunker.py               # Chunker boundary & overlap tests
+│   ├── test_documents.py             # Document upload, streaming & deletion tests
+│   ├── test_integration.py           # Full multi-step journey integration tests
+│   ├── test_llm_client.py            # LLM API request formatting tests
+│   ├── test_llm_retry.py             # Exponential backoff & status code retry tests
+│   ├── test_logging.py               # Request ID & logging middleware tests
+│   ├── test_neighbor.py              # Neighbor expansion logic tests
+│   ├── test_page_limit.py            # PDF page limit rejection tests
+│   ├── test_rag_services.py          # Core RAG service tests
+│   ├── test_rate_limit.py            # Sliding window limiter tests
+│   ├── test_search.py                # Semantic search endpoint tests
+│   └── test_vector_store.py          # FAISS vector index serialization tests
+│
+├── .env.example                      # Template environment variable configurations
+├── .gitignore                        # Git ignore file protecting .env and storage/
+├── DECISIONS.md                      # 34 Architectural Decision Records (ADRs)
+├── pytest.ini                        # Pytest root configuration
+└── requirements.txt                  # Python dependencies
+```
+
+---
+
+## Technology Stack
+
+| Layer | Technology | Purpose |
+|---|---|---|
+| **API Framework** | FastAPI + Uvicorn | High-performance asynchronous REST API with OpenAPI documentation |
+| **Authentication** | Argon2id (`pwdlib`) + PyJWT | Memory-hard password hashing and stateless Bearer token authorization |
+| **PDF Extraction** | PyMuPDF (`fitz`) | High-speed page-by-page text parsing with structural page numbers |
+| **Chunking Engine** | Custom Recursive Chunker | Paragraph/sentence boundary-aware text splitting with sliding overlap |
+| **Embeddings** | Sentence-Transformers (`all-MiniLM-L6-v2`) | Local 384-dimensional dense semantic embeddings (zero API billing) |
+| **Vector Index** | FAISS (`faiss-cpu`) | In-process similarity search using Inner Product / Cosine distance |
+| **LLM Generation** | Groq API (`openai/gpt-oss-120b`) | Ultra-fast inference with automatic retry for 429/5xx responses |
+| **Metadata Database** | SQLite + SQLAlchemy 2.0 | Multi-tenant storage for users, documents, and chunk references |
+| **Security & Limits** | In-memory Sliding Window | Rate limiting on login, upload, and LLM chat endpoints |
+| **Testing Suite** | Pytest (133 test cases) | Unit, mock, boundary, and full user journey integration tests |
+
+---
+
+## Setup & Running Locally
+
+### 1. Prerequisites
+- Python 3.11+
+- A Groq API key ([Groq Cloud Console](https://console.groq.com/)) or any OpenAI-compatible API key.
+
+### 2. Installation
+Clone the repository and install dependencies inside a virtual environment:
+
+```bash
+# Clone the repository
+git clone https://github.com/Shaurya8412/AskMyPdf.git
+cd AskMyPdf
+
+# Create virtual environment
+python -m venv .venv
+
+# Activate virtual environment
+# Windows:
+.venv\Scripts\activate
+# macOS / Linux:
+source .venv/bin/activate
+
+# Install dependencies
+pip install -r requirements.txt
+```
+
+### 3. Environment Configuration
+Create a `.env` file from the provided example:
+
+```bash
+cp .env.example .env
+```
+
+Configure your `.env` variables:
+
+```ini
+DATABASE_URL=sqlite:///./storage/app.db
+STORAGE_DIR=storage
+JWT_SECRET_KEY=change-to-a-secure-random-secret
+ACCESS_TOKEN_EXPIRE_MINUTES=60
+
+# Upload limits
+MAX_UPLOAD_MB=20
+MAX_PDF_PAGES=150
+
+# RAG & Embeddings
+CHUNK_SIZE=700
+CHUNK_OVERLAP=150
+EMBEDDING_MODEL=all-MiniLM-L6-v2
+MIN_SCORE=0.25
+
+# LLM API Settings
+LLM_API_KEY=your_groq_api_key_here
+LLM_BASE_URL=https://api.groq.com/openai/v1
+LLM_MODEL=openai/gpt-oss-120b
+LLM_TIMEOUT_SECONDS=30
+```
+
+### 4. Running the Application
+Start the FastAPI server:
+
+```bash
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+- **Interactive API Docs (Swagger):** [http://localhost:8000/docs](http://localhost:8000/docs)
+- **Alternative Docs (ReDoc):** [http://localhost:8000/redoc](http://localhost:8000/redoc)
+- **Liveness Health Check:** `GET http://localhost:8000/health`
+- **Readiness Probe:** `GET http://localhost:8000/ready`
+
+---
+
+## Running Tests
+
+AskMyPdf includes a test suite with 133 tests covering unit tests, failure injection, rate limit windows, and full user journey integration flows:
+
+```bash
+# Run the entire test suite
+pytest
+
+# Run tests with short progress summary
+pytest -v
+
+# Run integration tests only
+pytest tests/test_integration.py
+
+# Run rate limit & security tests
+pytest tests/test_auth.py tests/test_rate_limit.py
+```
+
+---
+
+## Architectural Decision Records (ADRs)
+
+Every major engineering decision in AskMyPdf is documented in [DECISIONS.md](DECISIONS.md) with context, alternatives considered, trade-offs, and verification steps. Highlights include:
+- **D6 / D7:** Why Argon2id was chosen over bcrypt, and stateless JWT over server-side session cookies.
+- **D12 / D13:** PyMuPDF extraction benchmarks and character-based recursive chunking trade-offs.
+- **D16:** Synchronous upload processing vs. asynchronous worker queue considerations.
+- **D29:** Neighbor expansion design for recovering context across chunk boundaries.
+- **D30 / D31:** Exponential backoff retry strategies and sliding-window rate limit defense.

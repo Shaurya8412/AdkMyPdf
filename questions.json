@@ -1,0 +1,14 @@
+[
+  {"q": "What percentage of the case-study rental housing segment is estimated to be held by unorganized, individual operators?", "page": 1},
+  {"q": "Which three specialist agent roles are proposed in the system architecture to independently score rental listings?", "page": 6},
+  {"q": "How does the proposed architecture design against multi-agent LLM coordination failures documented by Cemri et al.?", "page": 2},
+  {"q": "What method does the Decision Agent borrow to reconcile trade-offs and resolve disagreements among specialist agents?", "page": 3},
+  {"q": "How many total sources across how many research threads are surveyed in this extended literature review?", "page": 1},
+  {"q": "What is the primary function of the lightweight What-If Recalculation module?", "page": 7},
+  {"q": "What is the capital city of Australia and what is its primary administrative district?", "page": null},
+  {"q": "How does mRNA vaccine technology trigger an immune response against viral pathogens in the human body?", "page": null},
+  {"q": "What is the primary condition an alchemist must respect under the law of Equivalent Exchange?", "page": null},
+  {"q": "What is the exact name of the notebook Light Yagami uses to eliminate targets?", "page": null},
+  {"q": "Which dataset was used to train the Decision Agent?", "page": null},
+  {"q": "What was the total compute cost reported for the system?", "page": null}
+]

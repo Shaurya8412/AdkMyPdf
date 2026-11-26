@@ -1,0 +1,12 @@
+expected p1  grounded=True  cited pages=[1, 3]  unverified_note=False  | 'Approximately\u202f95\u202f% of the case‑study rental‑housing segment is held by unorganized, individual operators【1】【5】'  | What percentage of the case-study rental
+expected p6  grounded=True  cited pages=[6]  unverified_note=False  | 'The system architecture includes three specialist agents that each sco ... *Location Agent**, and the **Safety Agent**【3】【4】.'  | Which three specialist agent roles are p
+expected p2  grounded=True  cited pages=[2, 6]  unverified_note=False  | 'The design deliberately keeps the agent network small and shallow: it  ... . identified in multi‑agent LLM systems [1][5][6].'  | How does the proposed architecture desig
+expected p3  grounded=True  cited pages=[2]  unverified_note=False  | 'The Decision Agent settles specialist‑agent trade‑offs by running a si ... rgue their positions and reach a consensus.\u202f[1][2]'  | What method does the Decision Agent borr
+expected p1  grounded=True  cited pages=[4]  unverified_note=False  | 'The review surveys **32 sources** organized into **eight research threads** (themes)\u202f[7]'  | How many total sources across how many r
+expected p7  grounded=True  cited pages=[7]  unverified_note=False  | 'The lightweight What‑If Recalculation module provides **live re‑rankin ... he scoring logic built for the Decision Engine【3】.'  | What is the primary function of the ligh
+expected pNone  grounded=False  cited pages=[]  unverified_note=False  | "I couldn't find enough evidence in your documents to answer that."  | What is the capital city of Australia an
+expected pNone  grounded=False  cited pages=[]  unverified_note=False  | "I couldn't find enough evidence in your documents to answer that."  | How does mRNA vaccine technology trigger
+expected pNone  grounded=False  cited pages=[]  unverified_note=False  | "I couldn't find enough evidence in your documents to answer that."  | What is the primary condition an alchemi
+expected pNone  grounded=False  cited pages=[]  unverified_note=False  | "I couldn't find enough evidence in your documents to answer that."  | What is the exact name of the notebook L
+expected pNone  grounded=False  cited pages=[]  unverified_note=False  | "I couldn't find enough evidence in your documents to answer that."  | Which dataset was used to train the Deci
+expected pNone  grounded=False  cited pages=[]  unverified_note=False  | "I couldn't find enough evidence in your documents to answer that."  | What was the total compute cost reported

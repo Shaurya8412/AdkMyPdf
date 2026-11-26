@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+pydantic-settings
+python-multipart
+pwdlib[argon2]
+pyjwt
+pymupdf
+numpy
+httpx
+httpx2
+pytest
+email-validator
+sentence-transformers
+faiss-cpu
