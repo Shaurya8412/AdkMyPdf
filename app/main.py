@@ -69,6 +69,16 @@ async def log_requests(request: Request, call_next):
     return response
 
 
+@app.get("/")
+def root():
+    return {
+        "message": "Welcome to AskMyPdf API",
+        "docs": "/docs",
+        "health": "/health",
+        "status": "online",
+    }
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
