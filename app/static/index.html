@@ -3,9 +3,69 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ask My PDF</title>
+<title>AskMyPdf</title>
 <script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@700&family=Bebas+Neue&family=Big+Shoulders+Display:wght@800;900&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
+.font-gondens {
+  font-family: 'Antonio', 'Big Shoulders Display', 'Bebas Neue', sans-serif;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/*
+From Uiverse.io by adamgiebl - https://uiverse.io/adamgiebl/quiet-duck-78
+MIT License, Copyright (c) adamgiebl (Adam Giebl)
+*/
+.uiverse-launch-btn {
+  display: inline-flex;
+  align-items: center;
+  font-family: inherit;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 17px;
+  padding: 0.85em 1.6em 0.85em 1.2em;
+  color: #ffffff;
+  background: #243e33;
+  background: linear-gradient(135deg, #182a22, #2d4c3e, #3e6654);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  letter-spacing: 0.05em;
+  border-radius: 18px;
+  box-shadow: 0 10px 25px rgba(27, 48, 36, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+  transition: transform 0.2s ease, box-shadow 0.3s ease, background 0.3s ease;
+}
+
+.uiverse-launch-btn:hover {
+  background: linear-gradient(135deg, #1b3026, #345747, #487762);
+  box-shadow: 0 14px 30px rgba(27, 48, 36, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+  transform: translateY(-2px);
+}
+
+.uiverse-launch-btn:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.uiverse-launch-btn svg {
+  margin-right: 6px;
+  transform: rotate(30deg);
+  transition: transform 0.5s cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+.uiverse-launch-btn span {
+  transition: transform 0.5s cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+.uiverse-launch-btn:hover svg {
+  transform: translateX(5px) rotate(90deg);
+}
+
+.uiverse-launch-btn:hover span {
+  transform: translateX(7px);
+}
+
 /*
 From Uiverse.io by mobinkakei - https://uiverse.io/mobinkakei/grumpy-turtle-41
 MIT License, Copyright (c) mobinkakei (Mobeen)
@@ -191,77 +251,289 @@ MIT License, Copyright (c) vinodjangid07 (Vinod Jangid)
   transform: translateY(28px);
   transition-duration: .3s;
 }
+
+/*
+From Uiverse.io by KINGFRESS - https://uiverse.io/KINGFRESS/giant-deer-25
+MIT License, Copyright (c) KINGFRESS (KING'FRESS)
+*/
+.uiverse-btn {
+  font-weight: bold;
+  color: white;
+  border-radius: 2rem;
+  cursor: pointer;
+  min-width: 95px;
+  height: 42px;
+  padding: 0 1.25rem;
+  border: none;
+  background-color: #4f46e5;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+  font-size: 0.875rem;
+}
+
+.uiverse-btn:hover {
+  background-color: #4338ca;
+  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+}
+
+.uiverse-btn .span-mother {
+  display: flex;
+  overflow: hidden;
+}
+
+.uiverse-btn:hover .span-mother {
+  position: absolute;
+}
+
+.uiverse-btn:hover .span-mother span {
+  transform: translateY(1.2em);
+}
+
+.uiverse-btn .span-mother span:nth-child(1) { transition: 0.2s; }
+.uiverse-btn .span-mother span:nth-child(2) { transition: 0.25s; }
+.uiverse-btn .span-mother span:nth-child(3) { transition: 0.3s; }
+.uiverse-btn .span-mother span:nth-child(4) { transition: 0.35s; }
+.uiverse-btn .span-mother span:nth-child(5) { transition: 0.4s; }
+.uiverse-btn .span-mother span:nth-child(6) { transition: 0.45s; }
+.uiverse-btn .span-mother span:nth-child(7) { transition: 0.5s; }
+.uiverse-btn .span-mother span:nth-child(8) { transition: 0.55s; }
+
+.uiverse-btn .span-mother2 {
+  display: flex;
+  position: absolute;
+  overflow: hidden;
+}
+
+.uiverse-btn .span-mother2 span {
+  transform: translateY(-1.2em);
+  transition: 0.2s;
+}
+
+.uiverse-btn:hover .span-mother2 span {
+  transform: translateY(0);
+}
+
+.uiverse-btn .span-mother2 span:nth-child(1) { transition: 0.2s; }
+.uiverse-btn .span-mother2 span:nth-child(2) { transition: 0.25s; }
+.uiverse-btn .span-mother2 span:nth-child(3) { transition: 0.3s; }
+.uiverse-btn .span-mother2 span:nth-child(4) { transition: 0.35s; }
+.uiverse-btn .span-mother2 span:nth-child(5) { transition: 0.4s; }
+.uiverse-btn .span-mother2 span:nth-child(6) { transition: 0.45s; }
+.uiverse-btn .span-mother2 span:nth-child(7) { transition: 0.5s; }
+.uiverse-btn .span-mother2 span:nth-child(8) { transition: 0.55s; }
+
+.uiverse-btn-secondary {
+  background-color: #64748b;
+  box-shadow: 0 4px 12px rgba(100, 116, 139, 0.2);
+}
+
+.uiverse-btn-secondary:hover {
+  background-color: #475569;
+}
+
+/*
+From Uiverse.io by Praashoo7 - https://uiverse.io/Praashoo7/tame-sloth-39
+MIT License, Copyright (c) Praashoo7 (Prashant)
+*/
+.uiverse-doc-badge {
+  border: none;
+  outline: none;
+  border-radius: 12px;
+  padding: 0.5em 0.85em;
+  background-color: #e2e8f0;
+  box-shadow: inset 2px 4px 8px rgba(0, 0, 0, 0.16);
+  transition: 300ms ease-in-out;
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: #1e293b;
+  display: block;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.uiverse-doc-badge:hover,
+.uiverse-doc-badge:focus {
+  background-color: #ffffff;
+  transform: scale(1.02);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1), inset 0 0 0 1px #cbd5e1;
+}
+
+.uiverse-doc-badge-active {
+  background-color: #ffffff;
+  color: #4f46e5;
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.2), inset 0 0 0 1.5px #6366f1;
+  transform: scale(1.02);
+}
 </style>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+<body class="bg-[#dbe3d8] text-slate-800 min-h-screen flex flex-col font-sans selection:bg-amber-300 selection:text-slate-900">
 
-<header class="bg-white shadow px-6 py-3 flex items-center justify-between">
-  <h1 class="text-xl font-bold text-indigo-700">Ask My PDF</h1>
-  <div class="flex items-center gap-3">
-    <span id="userEmail" class="text-sm text-slate-500"></span>
-    <button id="loginBtn" class="bg-indigo-600 text-white px-4 py-1.5 rounded-lg text-sm">Login</button>
-    <button id="logoutBtn" class="bg-slate-200 px-4 py-1.5 rounded-lg text-sm hidden">Logout</button>
+<!-- LANDING VIEW (Match screenshot aesthetic with artistic hero background) -->
+<div id="landingView" class="relative min-h-screen flex flex-col justify-between bg-[#dbe3d8] bg-cover bg-bottom bg-no-repeat transition-all duration-700" style="background-image: url('/static/hero-bg.jpg');">
+  
+  <!-- Soft top gradient so navigation and header are crystal clear -->
+  <div class="absolute inset-0 bg-gradient-to-b from-[#dbe3d8] via-[#dbe3d8]/50 to-transparent pointer-events-none"></div>
+
+  <!-- Landing Navbar -->
+  <header class="relative z-10 px-8 py-6 flex items-center justify-between max-w-7xl w-full mx-auto">
+    <div class="flex items-center gap-2 cursor-pointer" onclick="showLanding()">
+      <span class="font-gondens text-3xl md:text-4xl text-slate-900 tracking-wider">AskMyPdf</span>
+    </div>
+  </header>
+
+  <!-- Hero Content Center -->
+  <div class="relative z-10 flex flex-col items-center text-center px-4 pt-8 pb-32 max-w-3xl mx-auto my-auto">
+    <span class="text-xs uppercase tracking-[0.28em] text-slate-600 font-bold mb-4">The Document Intelligence Engine</span>
+    <h1 class="font-serif text-5xl md:text-6xl text-slate-900 tracking-tight leading-[1.12]">
+      The knowledge worth<br><span class="italic font-normal">your questions.</span>
+    </h1>
+    <p class="text-slate-700 text-base md:text-lg max-w-xl mt-6 font-normal leading-relaxed">
+      A zero-black-box RAG backend for querying PDFs with dense vector search, recursive chunking, and guaranteed zero-hallucination citations.
+    </p>
+
+    <!-- Center Launch App Button (quiet-duck-78) -->
+    <div class="mt-8 flex flex-col items-center">
+      <button id="enterAppBtn" onclick="showApp()" class="uiverse-launch-btn">
+        <svg
+          height="24"
+          width="24"
+          viewBox="0 0 24 24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path d="M0 0h24v24H0z" fill="none"></path>
+          <path
+            d="M5 13c0-5.088 2.903-9.436 7-11.182C16.097 3.564 19 7.912 19 13c0 .823-.076 1.626-.22 2.403l1.94 1.832a.5.5 0 0 1 .095.603l-2.495 4.575a.5.5 0 0 1-.793.114l-2.234-2.234a1 1 0 0 0-.707-.293H9.414a1 1 0 0 0-.707.293l-2.234 2.234a.5.5 0 0 1-.793-.114l-2.495-4.575a.5.5 0 0 1 .095-.603l1.94-1.832C5.077 14.626 5 13.823 5 13zm1.476 6.696l.817-.817A3 3 0 0 1 9.414 18h5.172a3 3 0 0 1 2.121.879l.817.817.982-1.8-1.1-1.04a2 2 0 0 1-.593-1.82c.124-.664.187-1.345.187-2.036 0-3.87-1.995-7.3-5-8.96C8.995 5.7 7 9.13 7 13c0 .691.063 1.372.187 2.037a2 2 0 0 1-.593 1.82l-1.1 1.039.982 1.8zM12 13a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"
+            fill="currentColor"
+          ></path>
+        </svg>
+        <span>Launch App</span>
+      </button>
+      <span class="text-xs text-slate-500 mt-3 tracking-wide">Click to launch workspace</span>
+    </div>
   </div>
-</header>
 
-<main class="flex flex-1 max-w-7xl w-full mx-auto p-4 gap-4">
+  <div class="h-20"></div>
+</div>
 
-  <aside class="w-80 shrink-0 bg-white rounded-xl shadow p-4 h-fit">
-    <h2 class="font-semibold mb-3">Your documents</h2>
-    <div id="dropZone" class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center cursor-pointer hover:border-indigo-400">
-      <p class="text-sm font-medium">Drag &amp; drop a PDF here</p>
-      <p class="text-xs text-slate-400 mt-1">or click to choose a file</p>
-      <p class="text-xs text-slate-400">Max 20 MB, 150 pages</p>
-    </div>
-    <input id="fileInput" type="file" accept="application/pdf" class="hidden">
-    <div id="uploadWrap" class="hidden mt-3">
-      <div class="w-full bg-slate-200 rounded-full h-2">
-        <div id="uploadBar" class="bg-indigo-600 h-2 rounded-full" style="width:0%"></div>
+<!-- MAIN APP WORKSPACE (Blended background with glassmorphic panels) -->
+<div id="appWorkspace" class="hidden min-h-screen flex flex-col bg-[#dbe3d8] bg-fixed bg-cover bg-bottom bg-no-repeat transition-all duration-700" style="background-image: url('/static/hero-bg.jpg');">
+  
+  <div class="min-h-screen flex flex-col backdrop-blur-md bg-[#eaf0e8]/85">
+    
+    <!-- Workspace Header -->
+    <header class="bg-white/80 backdrop-blur-md shadow-sm border-b border-[#cbd5c0]/50 px-6 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <button onclick="showLanding()" class="text-xs uppercase tracking-wider text-slate-500 hover:text-amber-800 transition flex items-center gap-1 font-semibold">
+          <span>&larr;</span> <span>Home</span>
+        </button>
+        <span class="text-slate-300">|</span>
+        <h1 class="font-gondens text-2xl text-slate-900 cursor-pointer tracking-wider" onclick="showLanding()">AskMyPdf</h1>
       </div>
-      <p id="uploadStatus" class="text-xs text-slate-500 mt-1"></p>
-    </div>
-    <p id="docError" class="text-sm text-red-600 mt-2"></p>
-    <div id="docList" class="mt-3 space-y-2"></div>
-    <p class="text-xs text-slate-400 mt-3">Tip: click a document to chat with only that one. Click again to chat with all.</p>
-  </aside>
+      <div class="flex items-center gap-3">
+        <span id="userEmail" class="hidden"></span>
+        <button id="loginBtn" class="uiverse-btn">
+          <span class="span-mother"><span>L</span><span>o</span><span>g</span><span>i</span><span>n</span></span>
+          <span class="span-mother2"><span>L</span><span>o</span><span>g</span><span>i</span><span>n</span></span>
+        </button>
+        <button id="logoutBtn" class="uiverse-btn uiverse-btn-secondary hidden">
+          <span class="span-mother"><span>L</span><span>o</span><span>g</span><span>o</span><span>u</span><span>t</span></span>
+          <span class="span-mother2"><span>L</span><span>o</span><span>g</span><span>o</span><span>u</span><span>t</span></span>
+        </button>
+      </div>
+    </header>
 
-  <section class="flex-1 bg-white rounded-xl shadow p-4 flex flex-col min-h-[70vh]">
-    <div class="flex gap-2 border-b pb-3">
-      <button id="tabChatBtn" class="px-4 py-1.5 rounded-lg text-sm bg-indigo-600 text-white">Chat</button>
-      <button id="tabSearchBtn" class="px-4 py-1.5 rounded-lg text-sm bg-slate-200">Search</button>
-    </div>
+    <main class="flex flex-1 max-w-7xl w-full mx-auto p-4 gap-4">
 
-    <div id="chatPanel" class="flex flex-col flex-1">
-      <p id="chatScope" class="text-xs text-slate-400 py-2">Chatting with: all documents</p>
-      <div id="chatMessages" class="flex-1 overflow-y-auto space-y-3 py-2 pr-1"></div>
-      <form id="chatForm" class="flex gap-2 pt-3 border-t items-center">
-        <div class="uiverse-input-wrapper flex-1">
-          <input id="chatInput" type="text" maxlength="1000" placeholder="Ask a question about your PDFs...">
+      <!-- Left Sidebar: Document Library -->
+      <aside class="w-80 shrink-0 bg-white/90 backdrop-blur-md rounded-2xl shadow-xl border border-white/70 p-4 h-fit">
+        <h2 class="font-semibold text-slate-800 mb-3 flex items-center justify-between">
+          <span>Your documents</span>
+          <span class="text-[11px] font-normal text-slate-400">PDF Library</span>
+        </h2>
+        
+        <!--
+        From Uiverse.io by Cobp - https://uiverse.io/Cobp/mighty-pig-13
+        MIT License, Copyright (c) Cobp (Fabio Cobb)
+        -->
+        <div id="dropZone" class="relative group flex flex-col items-center justify-center w-full py-3 px-2 border-2 border-dashed border-slate-200 hover:border-amber-500 rounded-2xl cursor-pointer transition bg-slate-50/70 overflow-hidden">
+          <div class="relative flex items-center justify-center h-28 w-full">
+            <div class="file relative w-60 h-40 cursor-pointer origin-center [perspective:1500px] z-20 scale-[0.62] transition-transform duration-300 group-hover:scale-[0.66]">
+              <div class="work-5 bg-amber-600 w-full h-full origin-top rounded-2xl rounded-tl-none group-hover:shadow-[0_20px_40px_rgba(0,0,0,.2)] transition-all ease duration-300 relative after:absolute after:content-[''] after:bottom-[99%] after:left-0 after:w-20 after:h-4 after:bg-amber-600 after:rounded-t-2xl before:absolute before:content-[''] before:-top-[15px] before:left-[75.5px] before:w-4 before:h-4 before:bg-amber-600 before:[clip-path:polygon(0_35%,0%_100%,50%_100%);]"></div>
+              <div class="work-4 absolute inset-1 bg-zinc-400 rounded-2xl transition-all ease duration-300 origin-bottom select-none group-hover:[transform:rotateX(-20deg)]"></div>
+              <div class="work-3 absolute inset-1 bg-zinc-300 rounded-2xl transition-all ease duration-300 origin-bottom group-hover:[transform:rotateX(-30deg)]"></div>
+              <div class="work-2 absolute inset-1 bg-zinc-200 rounded-2xl transition-all ease duration-300 origin-bottom group-hover:[transform:rotateX(-38deg)]"></div>
+              <div class="work-1 absolute bottom-0 bg-gradient-to-t from-amber-500 to-amber-400 w-full h-[156px] rounded-2xl rounded-tr-none after:absolute after:content-[''] after:bottom-[99%] after:right-0 after:w-[146px] after:h-[16px] after:bg-amber-400 after:rounded-t-2xl before:absolute before:content-[''] before:-top-[10px] before:right-[142px] before:size-3 before:bg-amber-400 before:[clip-path:polygon(100%_14%,50%_100%,100%_100%);] transition-all ease duration-300 origin-bottom flex items-end group-hover:shadow-[inset_0_20px_40px_#fbbf24,_inset_0_-20px_40px_#d97706] group-hover:[transform:rotateX(-46deg)_translateY(1px)]"></div>
+            </div>
+          </div>
+          <p class="text-xs font-semibold text-slate-700 mt-1 group-hover:text-amber-700 transition">Drag &amp; drop a PDF here</p>
+          <p class="text-[11px] text-slate-400">or click to browse (max 20 MB · 150 pages)</p>
         </div>
-        <button class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-indigo-700 transition">Send</button>
-      </form>
-    </div>
 
-    <div id="searchPanel" class="hidden flex-col flex-1">
-      <form id="searchForm" class="flex gap-2 py-3 items-center">
-        <div class="uiverse-input-wrapper flex-1">
-          <input id="searchInput" type="text" maxlength="1000" placeholder="Search inside your PDFs...">
+        <input id="fileInput" type="file" accept="application/pdf" class="hidden">
+        <div id="uploadWrap" class="hidden mt-3">
+          <div class="w-full bg-slate-200 rounded-full h-2">
+            <div id="uploadBar" class="bg-indigo-600 h-2 rounded-full" style="width:0%"></div>
+          </div>
+          <p id="uploadStatus" class="text-xs text-slate-500 mt-1"></p>
         </div>
-        <button class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-indigo-700 transition">Search</button>
-      </form>
-      <div id="searchResults" class="space-y-3 overflow-y-auto pr-1"></div>
-    </div>
-  </section>
-</main>
+        <p id="docError" class="text-sm text-red-600 mt-2"></p>
+        <div id="docList" class="mt-3 space-y-2"></div>
+        <p class="text-xs text-slate-400 mt-3">Tip: click a document to chat with only that one. Click again to chat with all.</p>
+      </aside>
 
-<div id="authModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center">
-  <div class="bg-white rounded-xl shadow-lg w-96 p-6">
+      <!-- Right Main Panel: Chat & Search -->
+      <section class="flex-1 bg-white/90 backdrop-blur-md rounded-2xl shadow-xl border border-white/70 p-4 flex flex-col min-h-[70vh]">
+        <div class="flex gap-2 border-b border-slate-200/80 pb-3">
+          <button id="tabChatBtn" class="px-4 py-1.5 rounded-lg text-sm bg-indigo-600 text-white font-medium shadow-sm">Chat</button>
+          <button id="tabSearchBtn" class="px-4 py-1.5 rounded-lg text-sm bg-slate-200/80 font-medium">Search</button>
+        </div>
+
+        <div id="chatPanel" class="flex flex-col flex-1">
+          <p id="chatScope" class="text-xs text-slate-400 py-2">Chatting with: all documents</p>
+          <div id="chatMessages" class="flex-1 overflow-y-auto space-y-3 py-2 pr-1"></div>
+          <form id="chatForm" class="flex gap-2 pt-3 border-t border-slate-200/80 items-center">
+            <div class="uiverse-input-wrapper flex-1">
+              <input id="chatInput" type="text" maxlength="1000" placeholder="Ask a question about your PDFs...">
+            </div>
+            <button class="uiverse-btn shrink-0">
+              <span class="span-mother"><span>S</span><span>e</span><span>n</span><span>d</span></span>
+              <span class="span-mother2"><span>S</span><span>e</span><span>n</span><span>d</span></span>
+            </button>
+          </form>
+        </div>
+
+        <div id="searchPanel" class="hidden flex-col flex-1">
+          <form id="searchForm" class="flex gap-2 py-3 items-center">
+            <div class="uiverse-input-wrapper flex-1">
+              <input id="searchInput" type="text" maxlength="1000" placeholder="Search inside your PDFs...">
+            </div>
+            <button class="uiverse-btn shrink-0">
+              <span class="span-mother"><span>S</span><span>e</span><span>a</span><span>r</span><span>c</span><span>h</span></span>
+              <span class="span-mother2"><span>S</span><span>e</span><span>a</span><span>r</span><span>c</span><span>h</span></span>
+            </button>
+          </form>
+          <div id="searchResults" class="space-y-3 overflow-y-auto pr-1"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div id="authModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
+  <div class="bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl w-96 p-6 border border-white/80">
     <div class="flex justify-between items-center mb-4">
       <div class="flex gap-2">
-        <button id="showLoginBtn" class="px-3 py-1 rounded-lg text-sm bg-indigo-600 text-white">Login</button>
-        <button id="showRegisterBtn" class="px-3 py-1 rounded-lg text-sm bg-slate-200">Register</button>
+        <button id="showLoginBtn" class="px-3 py-1 rounded-lg text-sm bg-indigo-600 text-white font-medium">Login</button>
+        <button id="showRegisterBtn" class="px-3 py-1 rounded-lg text-sm bg-slate-200 font-medium">Register</button>
       </div>
-      <button id="closeModal" class="text-slate-400 text-xl leading-none">&times;</button>
+      <button id="closeModal" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
     </div>
     <form id="loginForm" class="space-y-4">
       <div class="uiverse-input-wrapper">
@@ -271,7 +543,10 @@ MIT License, Copyright (c) vinodjangid07 (Vinod Jangid)
         <input id="loginPassword" type="password" required placeholder="Password">
       </div>
       <p id="loginError" class="text-sm text-red-600"></p>
-      <button class="w-full bg-indigo-600 text-white py-2.5 rounded-xl text-sm font-medium hover:bg-indigo-700 transition">Login</button>
+      <button class="uiverse-btn w-full justify-center">
+        <span class="span-mother"><span>L</span><span>o</span><span>g</span><span>i</span><span>n</span></span>
+        <span class="span-mother2"><span>L</span><span>o</span><span>g</span><span>i</span><span>n</span></span>
+      </button>
     </form>
     <form id="registerForm" class="space-y-4 hidden">
       <div class="uiverse-input-wrapper">
@@ -281,7 +556,10 @@ MIT License, Copyright (c) vinodjangid07 (Vinod Jangid)
         <input id="regPassword" type="password" required minlength="8" placeholder="Password (min 8 characters)">
       </div>
       <p id="regError" class="text-sm text-red-600"></p>
-      <button class="w-full bg-indigo-600 text-white py-2.5 rounded-xl text-sm font-medium hover:bg-indigo-700 transition">Register</button>
+      <button class="uiverse-btn w-full justify-center">
+        <span class="span-mother"><span>R</span><span>e</span><span>g</span><span>i</span><span>s</span><span>t</span><span>e</span><span>r</span></span>
+        <span class="span-mother2"><span>R</span><span>e</span><span>g</span><span>i</span><span>s</span><span>t</span><span>e</span><span>r</span></span>
+      </button>
     </form>
   </div>
 </div>
