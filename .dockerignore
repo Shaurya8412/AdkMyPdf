@@ -1,0 +1,11 @@
+.env
+.git
+.venv
+venv
+__pycache__
+.pytest_cache
+storage
+tests
+scripts
+freeze.txt
+*.md

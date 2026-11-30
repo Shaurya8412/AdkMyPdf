@@ -491,22 +491,33 @@ open, so cleanup failed with `PermissionError [WinError 32]`. Fix: read the byte
 (max 20 MB) is held in memory during extraction. Verification: the corrupt-file test passes after
 the change (pending your run). Lesson: develop on Windows but deploy on Linux, so test file-handle
 behaviour in Docker (Phase 7) as well.
-**Measured (Phase 4), D18:** all-MiniLM-L6-v2 on one 9-page PDF (50 chunks), 6 questions with
+
+### Measured (Phase 4), D18
+
+all-MiniLM-L6-v2 on one 9-page PDF (50 chunks), 6 questions with
 known pages: hit@1 = 3/6, hit@3 = 5/6. Top scores for correct pages: 0.29-0.55; off-topic questions:
 0.06-0.22. Sample is tiny; some top-3 results were near-ties (0.529/0.525/0.524). Model remains
 provisional. Alternative (bge-small) not yet tested.
 
-**Measured (Phase 4), D21:** MIN_SCORE provisionally 0.25: above the two off-topic scores (0.222,
+### Measured (Phase 4), D21
+
+MIN_SCORE provisionally 0.25: above the two off-topic scores (0.222,
 0.06) and below every correct-page score seen (lowest 0.294). Margin is thin and the off-topic
 questions were easy; plausible-but-unanswered questions are untested. The cutoff alone does not prevent
 hallucination; Phase 5 prompt must handle insufficient evidence.
-**Measured (Phase 4), D16/D22:** 9-page PDF, 72 chunks (CHUNK_SIZE=700): first upload after server
+
+### Measured (Phase 4), D16/D22
+
+9-page PDF, 72 chunks (CHUNK_SIZE=700): first upload after server
 restart 6.76s (includes one-time model load), second upload 3.36s (warm), about 47 ms per chunk
 on the author's laptop CPU. Timer covers embedding and index writing only. Extrapolation, not measured:
 a 300-page PDF (~2,400 chunks) would take about 110s of embedding in one request. Decision: keep
 synchronous for now; revisit background jobs if large PDFs are expected or request timeouts appear.
 Note: the first request after each restart pays the model-load cost.
-**Measured (Phase 4), result:** CHUNK_SIZE=1000 -> 7 of 50 chunks (14%) over the 256-token model limit
+
+### Measured (Phase 4), Result
+
+CHUNK_SIZE=1000 -> 7 of 50 chunks (14%) over the 256-token model limit
 (longest 369). CHUNK_SIZE=700 / OVERLAP=150 -> 0 of 72 over the limit (longest 254, so the margin is
 only 2 tokens). Cost: 44% more chunks for the same PDF. Still tested on one 9-page technical PDF; a
 denser document could exceed the limit again, so scripts/check_chunk_lengths.py should be rerun for
@@ -522,12 +533,17 @@ D25	12. **Status:** Tested with mocked HTTP; real provider behaviour pending liv
 D26	12. **Status:** Tested with a faked LLM; real citation behaviour pending live check.
 D27	12. **Status:** Tested with a faked LLM; effectiveness unmeasured.
 D28	12. **Status:** Implemented; live evaluation pending.
-**Measured (Phase 5):** First live run on Groq `openai/gpt-oss-120b`: the model cited with full-width brackets
+
+### Measured (Phase 5)
+
+First live run on Groq `openai/gpt-oss-120b`: the model cited with full-width brackets
 (`【4】`) despite the prompt asking for `[n]`, so the parser flagged a correct answer as ungrounded. Fixed by
 accepting `【n】`/`【n†L..】` in the parser and requiring ASCII brackets in the prompt; covered by
 `tests/test_rag_service.py`. Lesson: model output formats drift from instructions, so parse tolerantly and
 log/inspect real outputs before trusting mocked tests alone.
-**Measured (Phase 5), first live run:** Groq `openai/gpt-oss-120b`, one 9-page PDF, 10 questions.
+### Measured (Phase 5), First Live Run
+
+Groq `openai/gpt-oss-120b`, one 9-page PDF, 10 questions.
 Off-topic (4): 4/4 refused with the standard message (retrieval gate vs model marker not distinguishable
 from the output). Answerable (6): 5 answered with a valid citation, 1 refused (possible false refusal, under
 investigation); expected page appeared in the cited pages for 3 of 6 (two of the others may reflect wrong
@@ -866,3 +882,65 @@ F4 full-flow tests: done and tested (D33).
 12. **Status:** Implemented and verified (2026-11-27); page-limit tests pass.
 
 F5 page limit: done and tested (D34). Phase 6 complete: F1-F5 done and tested (D30-D34).
+## D35. Pin the exact library versions (Phase 7, step 1)
+
+1. **Context:** Before Phase 7, requirements.txt listed only library
+   names, with no versions. A fresh install on a server could download
+   newer versions than the ones tested on the author's computer, so the
+   online app could behave differently - or break - while the code is
+   exactly the same.
+2. **Decision:** Pin the 15 main libraries to the exact versions
+   installed and tested on the author's machine (taken from
+   `pip freeze`): fastapi 0.143.2, uvicorn[standard] 0.54.0,
+   SQLAlchemy 2.1.4, pydantic-settings 2.16.0, python-multipart 0.0.32,
+   pwdlib[argon2] 0.3.1, PyJWT 2.15.1, pymupdf 1.28.2, numpy 2.5.4,
+   httpx 0.28.1, email-validator 2.3.0, sentence-transformers 6.1.0,
+   faiss-cpu 1.15.1, pytest 9.1.1, httpx2 2.14.0 (the last two are for
+   tests). The requirements file is named requirements.txt, the name
+   Docker and hosting platforms look for. Helper libraries that the
+   main ones bring with them (torch, transformers, starlette and so on)
+   are not listed; pip installs the versions the main libraries ask
+   for. The full `pip freeze` output was kept only as a personal record
+   (freeze.txt), not as an install file.
+3. **Reasoning:** The versions that passed all the tests are known to
+   work together. Pinning the main libraries makes a fresh install -
+   in Docker or on a platform - rebuild that same tested set instead
+   of gambling on whatever is newest that day.
+4. **Alternatives:** No versions (previous behaviour); pin every line
+   of the freeze output (about 75 libraries); a lock-file tool
+   (e.g. pip-tools or uv).
+5. **Comparison:** No versions is how silent breakage happens. Pinning
+   all 75 lines copies one computer's exact state, including things the
+   project never asked for directly, and can fail on a different system
+   (the server is Linux, the author's computer is Windows). A lock-file
+   tool is the stricter long-term answer but adds a new tool and a new
+   step to learn for the same protection at this size.
+6. **Why not:** Pinning the main libraries is the smallest change that
+   makes installs repeatable, and it stays readable - a person can see
+   the project's real dependencies at a glance.
+7. **Trade-offs:** Helper libraries are still chosen by pip at install
+   time, so two installs far apart in time may get slightly different
+   helper versions. Upgrading a library is now a deliberate act: edit
+   the version, run the tests, then keep or revert.
+8. **System impact:** requirements.txt only. No code changed.
+   Installing from the pinned file on the author's machine reported
+   the versions already present, as expected - the step was a check
+   that the file is correct and complete before Docker used it.
+9. **Reconsider if:** a helper-library change ever breaks the app
+   (then pin that helper too, or move to a full lock file), or the
+   project is handed to a team, where a lock file becomes worth its
+   extra tooling.
+10. **Verification:** `pip install -r requirements.txt` completed with
+    the pinned versions, and the full test suite passed afterwards:
+    132 passed, 1 skipped (the slow real-model test, skipped by
+    design) in 27.7 seconds (author report, 2026-11-27).
+11. **Interview Q:** *Why pin versions at all?* Because "install
+    fastapi" means a different program this month and next month;
+    pinning records the exact set that was tested, so a build is
+    repeatable. *Why not pin everything from pip freeze?* That list is
+    one machine's full state, including indirect and system-specific
+    packages; the requirements file should state what the project
+    depends on directly, and let pip resolve the rest.
+12. **Status:** Implemented and verified (2026-11-27); all tests pass.
+
+Phase 7 step 1 pinned requirements: done and tested (D35).
