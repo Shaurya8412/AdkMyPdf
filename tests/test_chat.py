@@ -55,6 +55,8 @@ class FakeLLM:
         monkeypatch.setattr(llm_client, "complete", self)
 
     def __call__(self, messages):
+        if any("summary" in m.get("content", "").lower() for m in messages if m.get("role") == "system"):
+            return "This document covers mitochondria, Versailles, and photosynthesis."
         self.calls.append(messages)
         if isinstance(self.reply, Exception):
             raise self.reply

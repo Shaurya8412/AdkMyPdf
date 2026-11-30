@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ask My PDF</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+<header class="bg-white shadow px-6 py-3 flex items-center justify-between">
+  <h1 class="text-xl font-bold text-indigo-700">Ask My PDF</h1>
+  <div class="flex items-center gap-3">
+    <span id="userEmail" class="text-sm text-slate-500"></span>
+    <button id="loginBtn" class="bg-indigo-600 text-white px-4 py-1.5 rounded-lg text-sm">Login</button>
+    <button id="logoutBtn" class="bg-slate-200 px-4 py-1.5 rounded-lg text-sm hidden">Logout</button>
+  </div>
+</header>
+
+<main class="flex flex-1 max-w-7xl w-full mx-auto p-4 gap-4">
+
+  <aside class="w-80 shrink-0 bg-white rounded-xl shadow p-4 h-fit">
+    <h2 class="font-semibold mb-3">Your documents</h2>
+    <div id="dropZone" class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center cursor-pointer hover:border-indigo-400">
+      <p class="text-sm font-medium">Drag &amp; drop a PDF here</p>
+      <p class="text-xs text-slate-400 mt-1">or click to choose a file</p>
+      <p class="text-xs text-slate-400">Max 20 MB, 150 pages</p>
+    </div>
+    <input id="fileInput" type="file" accept="application/pdf" class="hidden">
+    <div id="uploadWrap" class="hidden mt-3">
+      <div class="w-full bg-slate-200 rounded-full h-2">
+        <div id="uploadBar" class="bg-indigo-600 h-2 rounded-full" style="width:0%"></div>
+      </div>
+      <p id="uploadStatus" class="text-xs text-slate-500 mt-1"></p>
+    </div>
+    <p id="docError" class="text-sm text-red-600 mt-2"></p>
+    <div id="docList" class="mt-3 space-y-2"></div>
+    <p class="text-xs text-slate-400 mt-3">Tip: click a document to chat with only that one. Click again to chat with all.</p>
+  </aside>
+
+  <section class="flex-1 bg-white rounded-xl shadow p-4 flex flex-col min-h-[70vh]">
+    <div class="flex gap-2 border-b pb-3">
+      <button id="tabChatBtn" class="px-4 py-1.5 rounded-lg text-sm bg-indigo-600 text-white">Chat</button>
+      <button id="tabSearchBtn" class="px-4 py-1.5 rounded-lg text-sm bg-slate-200">Search</button>
+    </div>
+
+    <div id="chatPanel" class="flex flex-col flex-1">
+      <p id="chatScope" class="text-xs text-slate-400 py-2">Chatting with: all documents</p>
+      <div id="chatMessages" class="flex-1 overflow-y-auto space-y-3 py-2 pr-1"></div>
+      <form id="chatForm" class="flex gap-2 pt-3 border-t">
+        <input id="chatInput" type="text" maxlength="1000" placeholder="Ask a question about your PDFs..." class="flex-1 border rounded-lg px-3 py-2 text-sm">
+        <button class="bg-indigo-600 text-white px-5 py-2 rounded-lg text-sm">Send</button>
+      </form>
+    </div>
+
+    <div id="searchPanel" class="hidden flex-col flex-1">
+      <form id="searchForm" class="flex gap-2 py-3">
+        <input id="searchInput" type="text" maxlength="1000" placeholder="Search inside your PDFs..." class="flex-1 border rounded-lg px-3 py-2 text-sm">
+        <button class="bg-indigo-600 text-white px-5 py-2 rounded-lg text-sm">Search</button>
+      </form>
+      <div id="searchResults" class="space-y-3 overflow-y-auto pr-1"></div>
+    </div>
+  </section>
+</main>
+
+<div id="authModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center">
+  <div class="bg-white rounded-xl shadow-lg w-96 p-6">
+    <div class="flex justify-between items-center mb-4">
+      <div class="flex gap-2">
+        <button id="showLoginBtn" class="px-3 py-1 rounded-lg text-sm bg-indigo-600 text-white">Login</button>
+        <button id="showRegisterBtn" class="px-3 py-1 rounded-lg text-sm bg-slate-200">Register</button>
+      </div>
+      <button id="closeModal" class="text-slate-400 text-xl leading-none">&times;</button>
+    </div>
+    <form id="loginForm" class="space-y-3">
+      <input id="loginEmail" type="email" required placeholder="Email" class="w-full border rounded-lg px-3 py-2 text-sm">
+      <input id="loginPassword" type="password" required placeholder="Password" class="w-full border rounded-lg px-3 py-2 text-sm">
+      <p id="loginError" class="text-sm text-red-600"></p>
+      <button class="w-full bg-indigo-600 text-white py-2 rounded-lg text-sm">Login</button>
+    </form>
+    <form id="registerForm" class="space-y-3 hidden">
+      <input id="regEmail" type="email" required placeholder="Email" class="w-full border rounded-lg px-3 py-2 text-sm">
+      <input id="regPassword" type="password" required minlength="8" placeholder="Password (min 8 characters)" class="w-full border rounded-lg px-3 py-2 text-sm">
+      <p id="regError" class="text-sm text-red-600"></p>
+      <button class="w-full bg-indigo-600 text-white py-2 rounded-lg text-sm">Register</button>
+    </form>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

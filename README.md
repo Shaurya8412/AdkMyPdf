@@ -4,10 +4,12 @@ AskMyPdf was built from first principles as a hands-on, zero-black-box implement
 
 PDFs are securely uploaded, validated, parsed page-by-page using PyMuPDF, split with a recursive character chunker, embedded locally via Sentence-Transformers, and indexed in FAISS for fast cosine similarity search. When a user queries their documents, retrieved semantic chunks are enriched via **Neighbor Expansion**, passed through an exponential-backoff LLM client (Groq / OpenAI-compatible), and synthesized into an accurate, grounded answer with strict user data isolation.
 
+Every uploaded PDF also gets a short auto-generated summary, stored with the document, which lets chat answer broad questions ("What is this PDF about?") as well as specific ones. A web UI served from the same FastAPI app provides login, drag-and-drop upload, a document library with summaries, chat with clickable page citations, and semantic search.
+
 > [!NOTE]
-> **Project Status: Active Work-in-Progress (Partial Implementation)**  
-> This repository contains the complete core backend API and end-to-end integration test suite (Phases 1–6, 133 passing tests).  
-> A web frontend UI, asynchronous background job queue (Celery/Redis for large document uploads), and containerized cloud deployment (Phase 7) are currently on the active roadmap.
+> **Project Status: Complete and deployed**  
+> This repository contains the complete backend API, a web frontend served by FastAPI itself, document summaries, and the end-to-end integration test suite (Phases 1–7). The app is deployed live on Render.  
+> Future ideas, not yet built: a background job queue (Celery/Redis) for very large uploads, and database migrations with Alembic.
 
 ---
 
@@ -135,10 +137,12 @@ AskMyPdf is architected around six core engineering subsystems:
 | **API Endpoints** | ✅ Complete | Full CRUD for documents, `/auth`, `/search`, `/chat`, `/health`, `/ready` |
 | **Test Suite** | ✅ Complete | 133 unit & integration tests passing (`pytest`) |
 | **Resilience & Rate Limiting** | ✅ Complete | In-memory sliding window limiter & LLM exponential retry |
-| **Frontend UI** | 🚧 Planned | Web interface (React / Next.js or Streamlit dashboard) |
+| **Frontend UI** | ✅ Complete | Web interface in plain HTML/TailwindCSS/JavaScript, served by FastAPI at `/` |
+| **Document Summaries** | ✅ Complete | Summary generated at upload from sampled chunks; used by chat for broad questions |
 | **Background Processing** | 🚧 Planned | Offload ingestion of 100+ page PDFs to Celery / Redis background queue |
 | **Database Migrations** | 🚧 Planned | Introduce Alembic for schema migrations |
-| **Containerization** | 🚧 Planned | Dockerfile & Docker Compose deployment configuration |
+| **Containerization** | ✅ Complete | Dockerfile; image builds and runs locally with `/health` and `/docs` verified |
+| **Cloud Deployment** | ✅ Complete | Deployed on Render from the GitHub repository, Docker runtime |
 
 ---
 

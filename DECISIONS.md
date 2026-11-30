@@ -944,3 +944,89 @@ F5 page limit: done and tested (D34). Phase 6 complete: F1-F5 done and tested (D
 12. **Status:** Implemented and verified (2026-11-27); all tests pass.
 
 Phase 7 step 1 pinned requirements: done and tested (D35).
+## PDF Document Summaries
+
+- Added a nullable `summary` TEXT column to the `Document` model.
+- Document summaries are generated during PDF upload using the sampled document chunks.
+- `summary` is optional; failed or unavailable summary generation stores `NULL`.
+- Existing databases do not need to recreate the column if `ALTER TABLE` reports `duplicate column name: summary`.
+- `Base.metadata.create_all()` may have already created the column after the updated model was loaded.
+- `summary` is exposed by `DocumentRead` and may be included in future document UI views.
+## D37 — Web UI served directly by FastAPI
+
+Context: The project was API-only. The only way to use it was Swagger at /docs, which is fine for testing but poor for showing the project to anyone. On 2026-11-30 the scope was changed: the app gains a proper web page that anyone can open and use.
+
+Decision: Build the frontend as plain static files in app/static/ (index.html + app.js, TailwindCSS via CDN, plain JavaScript, no build step) and serve them from FastAPI itself: GET / returns index.html and /static serves the files. Features: register/login modal, drag-and-drop PDF upload with a progress bar, document library with click-to-select and delete, a chat tab whose answers carry clickable page tags that open the exact excerpt text, and a semantic search tab. The UI uses only the existing API endpoints; no backend endpoint was added or changed for it.
+
+Reasoning: One service does everything, so the same Render URL serves the page and the API with zero extra hosting or setup. Docker already copies the whole app folder, so the Dockerfile needed no change.
+
+Alternatives considered: (a) A separate React frontend hosted on Vercel. (b) Server-side page templates (Jinja2) rendered by FastAPI.
+
+Comparison: React gives a richer toolbox but adds a second deployment, a build pipeline, and cross-site settings to keep in sync. Templates avoid a second deployment but mix page rendering into the API and make an interactive chat page harder to build.
+
+Why not the alternatives: At this size the plain static UI gives the same user experience with far less to deploy and maintain. Nothing about the API had to change to support it.
+
+Trade-offs: TailwindCSS from a CDN needs internet access and is not the smaller production build. The login token is kept in localStorage, which is simple but less protected than an httpOnly cookie. There are no automated frontend tests; the UI is verified by hand.
+
+System impact: app/main.py gained a root route returning index.html and a /static mount. An old welcome-JSON root route had to be removed, because FastAPI uses the first matching route. No API, schema, or database changes.
+
+Reconsider if: The UI grows to several pages or complex state (then a real frontend framework earns its cost), or a security review requires the token to move into an httpOnly cookie.
+
+Verification: Tested by hand locally on 2026-11-30 and 2026-12-01: the page loads at /, register and login work and the login survives a refresh, logout works, upload shows progress and the document appears in the library, select and delete work, chat answers with clickable page tags that reveal the exact page text, and questions outside the PDF are refused.
+
+Interview Q: "Why serve the frontend from FastAPI instead of building a separate React app?" Answer: the API was already a complete product on its own; serving static files from the same service keeps deployment to one URL and one container, and the UI needs no features that would justify a build pipeline. If the UI outgrows that, the API boundary is already clean, so a separate frontend can be added later without backend changes.
+
+Status: Done and tested.
+Web UI (frontend): done and tested (D37).
+## D38 — Document summaries generated at upload and used by chat
+
+Context: Chat could only answer when the answer sat inside the few excerpts it retrieved. Broad questions such as "What is this PDF about?" were refused even though the document clearly covers them, because no single excerpt states a whole-document answer. The user asked for the app to summarise PDFs and answer questions around the whole document, not only exact lines in it.
+
+Decision: When a PDF is uploaded, generate a short summary (5 to 8 sentences) from up to 12 chunks sampled evenly across the document (maximum 6,000 characters) with one LLM call, in a new service, app/services/summarizer.py, and store it in a new nullable summary TEXT column on Document. Chat also sends the summaries of the documents in scope (up to 3,000 characters total) to the LLM as an unnumbered <overview> block next to the numbered <context> excerpts. The system prompt tells the model to use overviews for general questions and excerpts, with citations, for specific facts. If no excerpt matches but an overview exists, chat now asks the LLM instead of refusing at once, and such answers carry the note "Answered from the document summary, so there is no single page to cite." The summary is exposed through DocumentRead so the UI can show it.
+
+Reasoning: A summary is written once per document and reused by every question, so broad questions become answerable without sending large parts of the PDF to the LLM on every chat call. Keeping excerpts as the only citable source preserves the grounding rule: specific facts still need a page citation, and summary-based answers are honestly labelled as having no single page.
+
+Alternatives considered: (a) Send many more chunks, or the whole document, on every chat call. (b) Detect broad questions with keywords and route them differently. (c) Summarise at upload and reuse the summary (chosen).
+
+Comparison: Option (a) pays the large-input cost on every question and still hits context limits on long PDFs. Option (b) adds a guessing layer that misroutes questions. Option (c) pays one extra LLM call per upload and a small fixed addition per chat call.
+
+Why not the alternatives: Cost and reliability. Retrieval plus a short overview covers both question types with the machinery already in place, and no fragile question classifier is needed.
+
+Trade-offs: Upload takes longer because of the extra LLM call. A summary is a compressed view, so fine detail still depends on excerpt retrieval. Documents uploaded before this change have a NULL summary and must be re-uploaded to get one. If summary generation fails, the upload still succeeds with a NULL summary.
+
+System impact: One nullable column added to the documents table (existing databases need a one-time ALTER TABLE, or the column appears when tables are created). app/api/documents.py calls the summariser after indexing, before commit. rag_service's prompt and build_messages changed (overviews are an optional input; existing behaviour without them is unchanged). app/api/chat.py's refusal path changed only when an overview exists. No new endpoints.
+
+Reconsider if: Summaries prove too shallow for the broad questions users actually ask (then sample more chunks or summarise section by section), or upload time becomes a problem (then generate the summary after the upload completes instead of during it).
+
+Verification: Tested locally on 2026-12-01: a new upload produced a non-null summary, visible through GET /documents. The first chat test still refused, and the cause was found to be the old pre-summary upload whose summary was NULL; after re-uploading the same PDF, "What is this PDF about?" answered from the summary.
+
+Interview Q: "Why generate the summary at upload time instead of when a broad question is asked?" Answer: upload happens once and questions happen many times, so paying the summarising cost once and reusing it is cheaper and faster; it also keeps every chat call small and predictable.
+
+Status: Done and tested.
+PDF summaries: done and tested (D38).
+## D39 — Summary shown in the document library behind a Summary button
+
+Context: D38 made each document's summary available through the API, but the website did not show it anywhere. The first design showed the summary automatically inside a document's card whenever the document was selected for chat; the user asked instead for a button named "Summary" that is pressed to view it.
+
+Decision: Every document card in the library now has a Summary button. Pressing it opens the summary text inside the card; pressing it again closes it. The button works whether or not the document is selected for chat, and pressing it does not change the chat selection. If the document has no summary (uploaded before D38), the opened area says so and tells the user to re-upload the PDF to create one.
+
+Reasoning: A button keeps the library list short and scannable when summaries are long, and separates "read the summary" from "select this document for chat", which are two different intentions.
+
+Alternatives considered: (a) Show the summary automatically when a document is selected (the first design). (b) A separate summary page or popup window.
+
+Comparison: Option (a) mixes two actions into one click and pushes other documents down the list. Option (b) adds a new view to build and navigate for one block of text. The toggle button keeps everything on the one page the user already understands.
+
+Why not the alternatives: Extra navigation and mixed-up clicks cost more than they give at this size of UI.
+
+Trade-offs: The summary is one extra click away instead of visible at once. Very long summaries still stretch the card while open; the stored summary is already capped at 1,500 characters, so this stays bounded.
+
+System impact: Frontend only, in app/static/app.js (renderDocuments). No API, schema, or database change; it uses the summary field DocumentRead already exposes.
+
+Reconsider if: Users start comparing summaries across documents (then a side-by-side or always-visible layout would serve better).
+
+Verification: Checked by hand in the browser on 2026-12-01: the Summary button appears on each document card, opens the saved summary, closes on a second press, and shows the re-upload note for a document whose summary is NULL.
+
+Interview Q: "Why hide the summary behind a button instead of showing it directly?" Answer: the library is a list first; summaries are long text that most visits do not need, so they stay one deliberate click away without disturbing selection or scanning.
+
+Status: Done and tested.
+Summary button in document library: done and tested (D39).

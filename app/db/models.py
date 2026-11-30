@@ -1,14 +1,10 @@
 from datetime import datetime, timezone
-
 from sqlalchemy import DateTime, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-
 from app.db.database import Base
-
 
 def utcnow() -> datetime:
     return datetime.now(timezone.utc)
-
 
 class User(Base):
     __tablename__ = "users"
@@ -37,6 +33,7 @@ class Document(Base):
     # are not comparable, so search checks these before using the index.
     embedding_model: Mapped[str | None] = mapped_column(String(100), default=None)
     embedding_dim: Mapped[int | None] = mapped_column(default=None)
+    summary: Mapped[str | None] = mapped_column(Text, default=None)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow
     )

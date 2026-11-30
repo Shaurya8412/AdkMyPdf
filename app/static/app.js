@@ -1,0 +1,381 @@
+const TOKEN_KEY = "askmypdf_token";
+let token = localStorage.getItem(TOKEN_KEY);
+let selectedDocId = null;
+let documentsCache = [];
+let sourceCounter = 0;
+
+const $ = (id) => document.getElementById(id);
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+async function api(path, options = {}) {
+  const headers = Object.assign({}, options.headers || {});
+  if (token) headers["Authorization"] = "Bearer " + token;
+  return fetch(path, Object.assign({}, options, { headers }));
+}
+
+async function apiJson(path, options = {}) {
+  const res = await api(path, options);
+  let data = null;
+  try { data = await res.json(); } catch (e) { data = null; }
+  if (!res.ok) {
+    const msg = (data && data.detail) ? data.detail : "Request failed (" + res.status + ")";
+    throw new Error(msg);
+  }
+  return data;
+}
+
+function setLoggedIn(email) {
+  $("userEmail").textContent = email;
+  $("loginBtn").classList.add("hidden");
+  $("logoutBtn").classList.remove("hidden");
+}
+
+function setLoggedOut() {
+  $("userEmail").textContent = "";
+  $("loginBtn").classList.remove("hidden");
+  $("logoutBtn").classList.add("hidden");
+  documentsCache = [];
+  selectedDocId = null;
+  renderDocuments();
+  updateScope();
+}
+
+async function fetchMe() {
+  const me = await apiJson("/auth/me");
+  setLoggedIn(me.email);
+  await loadDocuments();
+}
+
+async function doLogin(email, password) {
+  const form = new FormData();
+  form.append("username", email);
+  form.append("password", password);
+  const res = await fetch("/auth/login", { method: "POST", body: form });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error((data && data.detail) || "Login failed");
+  token = data.access_token;
+  localStorage.setItem(TOKEN_KEY, token);
+  await fetchMe();
+}
+
+function openModal() { $("authModal").classList.remove("hidden"); }
+function closeModalFn() { $("authModal").classList.add("hidden"); }
+
+function showLoginTab() {
+  $("loginForm").classList.remove("hidden");
+  $("registerForm").classList.add("hidden");
+  $("showLoginBtn").className = "px-3 py-1 rounded-lg text-sm bg-indigo-600 text-white";
+  $("showRegisterBtn").className = "px-3 py-1 rounded-lg text-sm bg-slate-200";
+}
+
+function showRegisterTab() {
+  $("registerForm").classList.remove("hidden");
+  $("loginForm").classList.add("hidden");
+  $("showRegisterBtn").className = "px-3 py-1 rounded-lg text-sm bg-indigo-600 text-white";
+  $("showLoginBtn").className = "px-3 py-1 rounded-lg text-sm bg-slate-200";
+}
+
+async function loadDocuments() {
+  if (!token) return;
+  try {
+    documentsCache = await apiJson("/documents");
+    renderDocuments();
+  } catch (e) {
+    $("docError").textContent = e.message;
+  }
+}
+
+function docName(doc) {
+  return doc.original_filename || doc.filename || "Untitled";
+}
+
+function renderDocuments() {
+  const list = $("docList");
+  list.innerHTML = "";
+  if (!token) {
+    list.innerHTML = '<p class="text-sm text-slate-400">Login to see your documents.</p>';
+    return;
+  }
+  if (documentsCache.length === 0) {
+    list.innerHTML = '<p class="text-sm text-slate-400">No documents yet. Upload a PDF above.</p>';
+    return;
+  }
+  documentsCache.forEach((doc) => {
+    const item = document.createElement("div");
+    const selected = doc.id === selectedDocId;
+    item.className = "border rounded-lg p-3 cursor-pointer " + (selected ? "border-indigo-500 bg-indigo-50" : "border-slate-200 hover:border-indigo-300");
+    item.innerHTML =
+      '<div class="flex items-start justify-between gap-2">' +
+      '<p class="text-sm font-medium break-all">' + escapeHtml(docName(doc)) + "</p>" +
+      '<button data-delete="' + doc.id + '" class="text-slate-400 hover:text-red-600 shrink-0" title="Delete">🗑️</button>' +
+      "</div>" +
+      '<p class="text-xs text-slate-400 mt-1">' + doc.page_count + " pages · " + doc.chunk_count + " chunks</p>" +
+      '<button data-summary="' + doc.id + '" class="mt-2 text-xs bg-slate-100 hover:bg-indigo-100 text-indigo-700 border border-slate-200 rounded-full px-3 py-1">Summary</button>' +
+      '<div data-summary-box="' + doc.id + '" class="hidden">' +
+      (doc.summary
+        ? '<p class="text-xs text-slate-600 mt-2 whitespace-pre-wrap">' + escapeHtml(doc.summary) + "</p>"
+        : '<p class="text-xs text-slate-400 mt-2">No summary for this document yet. Re-upload it to create one.</p>') +
+      "</div>";
+    item.addEventListener("click", () => {
+      selectedDocId = selected ? null : doc.id;
+      renderDocuments();
+      updateScope();
+    });
+    const sumBtn = item.querySelector("[data-summary]");
+    const sumBox = item.querySelector("[data-summary-box]");
+    sumBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      sumBox.classList.toggle("hidden");
+    });
+    list.appendChild(item);
+  });
+  list.querySelectorAll("[data-delete]").forEach((btn) => {
+    btn.addEventListener("click", async (ev) => {
+      ev.stopPropagation();
+      const id = Number(btn.getAttribute("data-delete"));
+      if (!confirm("Delete this document?")) return;
+      try {
+        await apiJson("/documents/" + id, { method: "DELETE" });
+        if (selectedDocId === id) selectedDocId = null;
+        await loadDocuments();
+        updateScope();
+      } catch (e) {
+        $("docError").textContent = e.message;
+      }
+    });
+  });
+}
+
+function updateScope() {
+  const doc = documentsCache.find((d) => d.id === selectedDocId);
+  $("chatScope").textContent = "Chatting with: " + (doc ? docName(doc) : "all documents");
+}
+
+function uploadFile(file) {
+  if (!token) { openModal(); return; }
+  if (!file) return;
+  $("docError").textContent = "";
+  $("uploadWrap").classList.remove("hidden");
+  $("uploadBar").style.width = "0%";
+  $("uploadStatus").textContent = "Uploading " + file.name + "...";
+  const form = new FormData();
+  form.append("file", file);
+  const xhr = new XMLHttpRequest();
+  xhr.open("POST", "/documents");
+  xhr.setRequestHeader("Authorization", "Bearer " + token);
+  xhr.upload.addEventListener("progress", (e) => {
+    if (e.lengthComputable) {
+      const pct = Math.round((e.loaded / e.total) * 100);
+      $("uploadBar").style.width = pct + "%";
+      $("uploadStatus").textContent = pct === 100 ? "Processing on server, please wait..." : "Uploading... " + pct + "%";
+    }
+  });
+  xhr.addEventListener("load", async () => {
+    $("uploadWrap").classList.add("hidden");
+    if (xhr.status === 201) {
+      await loadDocuments();
+    } else {
+      let msg = "Upload failed (" + xhr.status + ")";
+      try { msg = JSON.parse(xhr.responseText).detail || msg; } catch (e) {}
+      $("docError").textContent = msg;
+    }
+  });
+  xhr.addEventListener("error", () => {
+    $("uploadWrap").classList.add("hidden");
+    $("docError").textContent = "Upload failed. Check your connection.";
+  });
+  xhr.send(form);
+}
+
+function addMessage(role, html) {
+  const wrap = document.createElement("div");
+  if (role === "user") {
+    wrap.className = "flex justify-end";
+    wrap.innerHTML = '<div class="bg-indigo-600 text-white rounded-2xl rounded-br-sm px-4 py-2 max-w-[80%] text-sm whitespace-pre-wrap">' + html + "</div>";
+  } else {
+    wrap.className = "flex justify-start";
+    wrap.innerHTML = '<div class="bg-slate-100 rounded-2xl rounded-bl-sm px-4 py-2 max-w-[85%] text-sm">' + html + "</div>";
+  }
+  $("chatMessages").appendChild(wrap);
+  $("chatMessages").scrollTop = $("chatMessages").scrollHeight;
+  return wrap;
+}
+
+function renderAnswer(data) {
+  let html = '<div class="whitespace-pre-wrap">' + escapeHtml(data.answer) + "</div>";
+  if (data.note) {
+    html += '<p class="text-xs text-slate-500 italic mt-2">' + escapeHtml(data.note) + "</p>";
+  }
+  if (data.grounded && data.sources && data.sources.length > 0) {
+    html += '<div class="flex flex-wrap gap-1.5 mt-2">';
+    data.sources.forEach((s) => {
+      sourceCounter += 1;
+      const pid = "src-" + sourceCounter;
+      html += '<button data-src="' + pid + '" class="bg-white border border-indigo-300 text-indigo-700 rounded-full px-2.5 py-0.5 text-xs">📄 ' + escapeHtml(s.filename) + " · page " + s.page_number + "</button>";
+      html += '<div id="' + pid + '" class="hidden w-full bg-white border rounded-lg p-2 text-xs whitespace-pre-wrap mt-1">' + escapeHtml(s.text) + "</div>";
+    });
+    html += "</div>";
+  }
+  if (data.skipped_document_ids && data.skipped_document_ids.length > 0) {
+    html += '<p class="text-xs text-amber-600 mt-2">Some documents could not be searched and were skipped.</p>';
+  }
+  const bubble = addMessage("assistant", html);
+  bubble.querySelectorAll("[data-src]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.getElementById(btn.getAttribute("data-src")).classList.toggle("hidden");
+    });
+  });
+}
+
+async function sendChat(question) {
+  addMessage("user", escapeHtml(question));
+  const thinking = addMessage("assistant", '<span class="text-slate-400">Thinking...</span>');
+  const body = { question: question, top_k: 5 };
+  if (selectedDocId) body.document_id = selectedDocId;
+  try {
+    const data = await apiJson("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    thinking.remove();
+    renderAnswer(data);
+  } catch (e) {
+    thinking.remove();
+    addMessage("assistant", '<span class="text-red-600">' + escapeHtml(e.message) + "</span>");
+  }
+}
+
+async function runSearch(query) {
+  const box = $("searchResults");
+  box.innerHTML = '<p class="text-sm text-slate-400">Searching...</p>';
+  const body = { query: query, top_k: 8 };
+  if (selectedDocId) body.document_id = selectedDocId;
+  try {
+    const data = await apiJson("/search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    if (!data.results || data.results.length === 0) {
+      box.innerHTML = '<p class="text-sm text-slate-400">No matching text found.</p>';
+      return;
+    }
+    box.innerHTML = "";
+    data.results.forEach((r) => {
+      const card = document.createElement("div");
+      card.className = "border border-slate-200 rounded-lg p-3";
+      const pct = Math.round(r.score * 100);
+      card.innerHTML =
+        '<div class="flex justify-between text-xs text-slate-500 mb-1">' +
+        "<span>📄 " + escapeHtml(r.filename) + " · page " + r.page_number + "</span>" +
+        "<span>" + pct + "% match</span></div>" +
+        '<p class="text-sm whitespace-pre-wrap">' + escapeHtml(r.text) + "</p>";
+      box.appendChild(card);
+    });
+    if (data.skipped_document_ids && data.skipped_document_ids.length > 0) {
+      box.innerHTML += '<p class="text-xs text-amber-600">Some documents could not be searched and were skipped.</p>';
+    }
+  } catch (e) {
+    box.innerHTML = '<p class="text-sm text-red-600">' + escapeHtml(e.message) + "</p>";
+  }
+}
+
+function showTab(which) {
+  const chat = which === "chat";
+  $("chatPanel").classList.toggle("hidden", !chat);
+  $("searchPanel").classList.toggle("hidden", chat);
+  $("searchPanel").classList.toggle("flex", !chat);
+  $("tabChatBtn").className = "px-4 py-1.5 rounded-lg text-sm " + (chat ? "bg-indigo-600 text-white" : "bg-slate-200");
+  $("tabSearchBtn").className = "px-4 py-1.5 rounded-lg text-sm " + (!chat ? "bg-indigo-600 text-white" : "bg-slate-200");
+}
+
+$("loginBtn").addEventListener("click", openModal);
+$("closeModal").addEventListener("click", closeModalFn);
+$("showLoginBtn").addEventListener("click", showLoginTab);
+$("showRegisterBtn").addEventListener("click", showRegisterTab);
+$("logoutBtn").addEventListener("click", () => {
+  token = null;
+  localStorage.removeItem(TOKEN_KEY);
+  setLoggedOut();
+});
+
+$("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("loginError").textContent = "";
+  try {
+    await doLogin($("loginEmail").value, $("loginPassword").value);
+    closeModalFn();
+  } catch (err) {
+    $("loginError").textContent = err.message;
+  }
+});
+
+$("registerForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("regError").textContent = "";
+  const email = $("regEmail").value;
+  const password = $("regPassword").value;
+  try {
+    await apiJson("/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email, password: password })
+    });
+    await doLogin(email, password);
+    closeModalFn();
+  } catch (err) {
+    $("regError").textContent = err.message;
+  }
+});
+
+$("dropZone").addEventListener("click", () => $("fileInput").click());
+$("fileInput").addEventListener("change", (e) => {
+  uploadFile(e.target.files[0]);
+  e.target.value = "";
+});
+$("dropZone").addEventListener("dragover", (e) => {
+  e.preventDefault();
+  $("dropZone").classList.add("border-indigo-500");
+});
+$("dropZone").addEventListener("dragleave", () => $("dropZone").classList.remove("border-indigo-500"));
+$("dropZone").addEventListener("drop", (e) => {
+  e.preventDefault();
+  $("dropZone").classList.remove("border-indigo-500");
+  if (e.dataTransfer.files.length > 0) uploadFile(e.dataTransfer.files[0]);
+});
+
+$("tabChatBtn").addEventListener("click", () => showTab("chat"));
+$("tabSearchBtn").addEventListener("click", () => showTab("search"));
+
+$("chatForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!token) { openModal(); return; }
+  const q = $("chatInput").value.trim();
+  if (!q) return;
+  $("chatInput").value = "";
+  sendChat(q);
+});
+
+$("searchForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!token) { openModal(); return; }
+  const q = $("searchInput").value.trim();
+  if (!q) return;
+  runSearch(q);
+});
+
+if (token) {
+  fetchMe().catch(() => {
+    token = null;
+    localStorage.removeItem(TOKEN_KEY);
+    setLoggedOut();
+  });
+} else {
+  setLoggedOut();
+}

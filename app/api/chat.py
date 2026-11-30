@@ -58,8 +58,17 @@ def chat(
     results, skipped = retrieval.retrieve(
         db, documents, query_vector, payload.top_k, settings.min_score
     )
+
+    overviews = []
+    overview_chars = 0
+    for doc in documents:
+        if doc.summary:
+            if overview_chars + len(doc.summary) > 3000:
+                break
+            overviews.append((doc.original_filename, doc.summary))
+            overview_chars += len(doc.summary)
+
     if not results:
-        # Weak or no evidence: do not call the LLM at all (saves cost, prevents guessing).
         logger.info("chat: documents=%d retrieved=0 llm_called=no", len(documents))
         return _no_answer(payload, rag_service.NO_EVIDENCE_ANSWER, skipped)
 
@@ -68,7 +77,9 @@ def chat(
 
     started = time.perf_counter()
     try:
-        raw = llm_client.complete(rag_service.build_messages(payload.question, context))
+        raw = llm_client.complete(
+            rag_service.build_messages(payload.question, context, overviews)
+        )
     except llm_client.LLMError as exc:
         raise HTTPException(exc.http_status, exc.public_message)
     # Only counts and timing are logged, never the question, excerpts or answer.
@@ -81,6 +92,8 @@ def chat(
     )
 
     answer, grounded, cited, note = rag_service.interpret(raw, len(context))
+    if not grounded and not context and overviews and note == rag_service.UNVERIFIED_NOTE:
+        note = "Answered from the document summary, so there is no single page to cite."
     sources = [
         ChatSource(
             document_id=context[n - 1]["document_id"],

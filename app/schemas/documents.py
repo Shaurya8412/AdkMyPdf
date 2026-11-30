@@ -4,7 +4,7 @@ from pydantic import BaseModel, ConfigDict
 
 
 class DocumentRead(BaseModel):
-    # owner_id and stored_filename are deliberately not exposed.
+    
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -13,6 +13,7 @@ class DocumentRead(BaseModel):
     page_count: int
     chunk_count: int
     status: str
+    summary: str | None = None
     created_at: datetime
 
 

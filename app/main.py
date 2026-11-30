@@ -1,3 +1,6 @@
+from pathlib import Path
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 import time
 from contextlib import asynccontextmanager
 
@@ -69,16 +72,6 @@ async def log_requests(request: Request, call_next):
     return response
 
 
-@app.get("/")
-def root():
-    return {
-        "message": "Welcome to AskMyPdf API",
-        "docs": "/docs",
-        "health": "/health",
-        "status": "online",
-    }
-
-
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -91,3 +84,12 @@ def ready(db: Session = Depends(get_db)):
     except Exception:
         raise HTTPException(status_code=503, detail="Database not ready")
     return {"status": "ready"}
+STATIC_DIR = Path(__file__).parent / "static"
+
+
+@app.get("/")
+def home():
+    return FileResponse(STATIC_DIR / "index.html")
+
+
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

@@ -22,7 +22,7 @@ from app.db.database import get_db
 from app.db.models import Chunk, Document, User
 from app.schemas.documents import ChunkRead, DocumentRead
 from app.security.auth import get_current_user
-from app.services import embeddings, vector_store
+from app.services import embeddings, summarizer, vector_store
 from app.services.chunker import chunk_pages
 from app.services.pdf_processor import PDFProcessingError, extract_pages
 
@@ -126,6 +126,7 @@ def upload_document(
             )
         vector_store.build_index(document.id, vectors)
         document.embedding_dim = int(vectors.shape[1])
+        document.summary = summarizer.make_summary(pieces)
         db.commit()
         logger.info(
             "Embedded and indexed %d chunks in %.2fs", len(pieces), time.perf_counter() - started
