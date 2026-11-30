@@ -110,9 +110,11 @@ function renderDocuments() {
     const selected = doc.id === selectedDocId;
     item.className = "border rounded-lg p-3 cursor-pointer " + (selected ? "border-indigo-500 bg-indigo-50" : "border-slate-200 hover:border-indigo-300");
     item.innerHTML =
-      '<div class="flex items-start justify-between gap-2">' +
+      '<div class="flex items-center justify-between gap-2">' +
       '<p class="text-sm font-medium break-all">' + escapeHtml(docName(doc)) + "</p>" +
-      '<button data-delete="' + doc.id + '" class="text-slate-400 hover:text-red-600 shrink-0" title="Delete">🗑️</button>' +
+      '<button data-delete="' + doc.id + '" class="uiverse-del-btn" title="Delete">' +
+        '<svg viewBox="0 0 448 512" class="uiverse-del-icon"><path d="M135.2 17.7L128 32H32C14.3 32 0 46.3 0 64S14.3 96 32 96H416c17.7 0 32-14.3 32-32s-14.3-32-32-32H320l-7.2-14.3C307.4 6.8 296.3 0 284.2 0H163.8c-12.1 0-23.2 6.8-28.6 17.7zM416 128H32L53.2 467c1.6 25.3 22.6 45 47.9 45H346.9c25.3 0 46.3-19.7 47.9-45L416 128z"></path></svg>' +
+      '</button>' +
       "</div>" +
       '<p class="text-xs text-slate-400 mt-1">' + doc.page_count + " pages · " + doc.chunk_count + " chunks</p>" +
       '<button data-summary="' + doc.id + '" class="mt-2 text-xs bg-slate-100 hover:bg-indigo-100 text-indigo-700 border border-slate-200 rounded-full px-3 py-1">Summary</button>' +
@@ -232,9 +234,25 @@ function renderAnswer(data) {
   });
 }
 
+function loaderHtml(text = "Thinking...") {
+  return (
+    '<div class="flex flex-col items-center justify-center py-2">' +
+      '<div class="uiverse-loader">' +
+        '<div class="uiverse-circle"></div>' +
+        '<div class="uiverse-circle"></div>' +
+        '<div class="uiverse-circle"></div>' +
+        '<div class="uiverse-shadow"></div>' +
+        '<div class="uiverse-shadow"></div>' +
+        '<div class="uiverse-shadow"></div>' +
+      '</div>' +
+      (text ? '<span class="text-xs text-slate-400 mt-2 font-medium">' + escapeHtml(text) + '</span>' : '') +
+    '</div>'
+  );
+}
+
 async function sendChat(question) {
   addMessage("user", escapeHtml(question));
-  const thinking = addMessage("assistant", '<span class="text-slate-400">Thinking...</span>');
+  const thinking = addMessage("assistant", loaderHtml("Thinking..."));
   const body = { question: question, top_k: 5 };
   if (selectedDocId) body.document_id = selectedDocId;
   try {
@@ -253,7 +271,7 @@ async function sendChat(question) {
 
 async function runSearch(query) {
   const box = $("searchResults");
-  box.innerHTML = '<p class="text-sm text-slate-400">Searching...</p>';
+  box.innerHTML = loaderHtml("Searching inside your PDFs...");
   const body = { query: query, top_k: 8 };
   if (selectedDocId) body.document_id = selectedDocId;
   try {

@@ -5,6 +5,193 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ask My PDF</title>
 <script src="https://cdn.tailwindcss.com"></script>
+<style>
+/*
+From Uiverse.io by mobinkakei - https://uiverse.io/mobinkakei/grumpy-turtle-41
+MIT License, Copyright (c) mobinkakei (Mobeen)
+*/
+.uiverse-loader {
+  width: 140px;
+  height: 48px;
+  position: relative;
+  z-index: 1;
+}
+
+.uiverse-circle {
+  width: 16px;
+  height: 16px;
+  position: absolute;
+  border-radius: 50%;
+  background-color: #4f46e5;
+  left: 15%;
+  transform-origin: 50%;
+  animation: circle7124 .5s alternate infinite ease;
+}
+
+@keyframes circle7124 {
+  0% {
+    top: 48px;
+    height: 4px;
+    border-radius: 50px 50px 25px 25px;
+    transform: scaleX(1.7);
+  }
+
+  40% {
+    height: 16px;
+    border-radius: 50%;
+    transform: scaleX(1);
+  }
+
+  100% {
+    top: 0%;
+  }
+}
+
+.uiverse-circle:nth-child(2) {
+  left: 45%;
+  animation-delay: .2s;
+}
+
+.uiverse-circle:nth-child(3) {
+  left: auto;
+  right: 15%;
+  animation-delay: .3s;
+}
+
+.uiverse-shadow {
+  width: 16px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: rgba(79, 70, 229, 0.3);
+  position: absolute;
+  top: 50px;
+  transform-origin: 50%;
+  z-index: -1;
+  left: 15%;
+  filter: blur(1px);
+  animation: shadow046 .5s alternate infinite ease;
+}
+
+@keyframes shadow046 {
+  0% {
+    transform: scaleX(1.5);
+  }
+
+  40% {
+    transform: scaleX(1);
+    opacity: .7;
+  }
+
+  100% {
+    transform: scaleX(.2);
+    opacity: .4;
+  }
+}
+
+.uiverse-shadow:nth-child(4) {
+  left: 45%;
+  animation-delay: .2s;
+}
+
+.uiverse-shadow:nth-child(5) {
+  left: auto;
+  right: 15%;
+  animation-delay: .3s;
+}
+
+/*
+From Uiverse.io by adamgiebl - https://uiverse.io/adamgiebl/ordinary-impala-4
+MIT License, Copyright (c) adamgiebl (Adam Giebl)
+*/
+.uiverse-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.uiverse-input-wrapper input {
+  background-color: #eee;
+  border: none;
+  padding: 0.75rem 1rem;
+  font-size: 0.95rem;
+  width: 100%;
+  border-radius: 1rem;
+  color: #1e293b;
+  box-shadow: 0 0.35rem #dfd9d9;
+  transition: box-shadow 0.2s ease, outline-color 0.2s ease;
+  box-sizing: border-box;
+}
+
+.uiverse-input-wrapper input:focus {
+  outline: 2px solid lightcoral;
+  outline-offset: 1px;
+}
+
+.uiverse-input-wrapper input::placeholder {
+  color: #94a3b8;
+}
+
+/*
+From Uiverse.io by vinodjangid07 - https://uiverse.io/vinodjangid07/smart-emu-83
+MIT License, Copyright (c) vinodjangid07 (Vinod Jangid)
+*/
+.uiverse-del-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background-color: rgb(20, 20, 20);
+  border: none;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.164);
+  cursor: pointer;
+  transition-duration: .3s;
+  overflow: hidden;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.uiverse-del-icon {
+  width: 11px;
+  height: 13px;
+  transition-duration: .3s;
+}
+
+.uiverse-del-icon path {
+  fill: white;
+}
+
+.uiverse-del-btn:hover {
+  width: 88px;
+  border-radius: 50px;
+  transition-duration: .3s;
+  background-color: rgb(255, 69, 69);
+  align-items: center;
+}
+
+.uiverse-del-btn:hover .uiverse-del-icon {
+  width: 22px;
+  transition-duration: .3s;
+  transform: translateY(50%);
+}
+
+.uiverse-del-btn::before {
+  position: absolute;
+  top: -20px;
+  content: "Delete";
+  color: white;
+  transition-duration: .3s;
+  font-size: 2px;
+}
+
+.uiverse-del-btn:hover::before {
+  font-size: 11px;
+  opacity: 1;
+  transform: translateY(28px);
+  transition-duration: .3s;
+}
+</style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
@@ -47,16 +234,20 @@
     <div id="chatPanel" class="flex flex-col flex-1">
       <p id="chatScope" class="text-xs text-slate-400 py-2">Chatting with: all documents</p>
       <div id="chatMessages" class="flex-1 overflow-y-auto space-y-3 py-2 pr-1"></div>
-      <form id="chatForm" class="flex gap-2 pt-3 border-t">
-        <input id="chatInput" type="text" maxlength="1000" placeholder="Ask a question about your PDFs..." class="flex-1 border rounded-lg px-3 py-2 text-sm">
-        <button class="bg-indigo-600 text-white px-5 py-2 rounded-lg text-sm">Send</button>
+      <form id="chatForm" class="flex gap-2 pt-3 border-t items-center">
+        <div class="uiverse-input-wrapper flex-1">
+          <input id="chatInput" type="text" maxlength="1000" placeholder="Ask a question about your PDFs...">
+        </div>
+        <button class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-indigo-700 transition">Send</button>
       </form>
     </div>
 
     <div id="searchPanel" class="hidden flex-col flex-1">
-      <form id="searchForm" class="flex gap-2 py-3">
-        <input id="searchInput" type="text" maxlength="1000" placeholder="Search inside your PDFs..." class="flex-1 border rounded-lg px-3 py-2 text-sm">
-        <button class="bg-indigo-600 text-white px-5 py-2 rounded-lg text-sm">Search</button>
+      <form id="searchForm" class="flex gap-2 py-3 items-center">
+        <div class="uiverse-input-wrapper flex-1">
+          <input id="searchInput" type="text" maxlength="1000" placeholder="Search inside your PDFs...">
+        </div>
+        <button class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-indigo-700 transition">Search</button>
       </form>
       <div id="searchResults" class="space-y-3 overflow-y-auto pr-1"></div>
     </div>
@@ -72,17 +263,25 @@
       </div>
       <button id="closeModal" class="text-slate-400 text-xl leading-none">&times;</button>
     </div>
-    <form id="loginForm" class="space-y-3">
-      <input id="loginEmail" type="email" required placeholder="Email" class="w-full border rounded-lg px-3 py-2 text-sm">
-      <input id="loginPassword" type="password" required placeholder="Password" class="w-full border rounded-lg px-3 py-2 text-sm">
+    <form id="loginForm" class="space-y-4">
+      <div class="uiverse-input-wrapper">
+        <input id="loginEmail" type="email" required placeholder="Email">
+      </div>
+      <div class="uiverse-input-wrapper">
+        <input id="loginPassword" type="password" required placeholder="Password">
+      </div>
       <p id="loginError" class="text-sm text-red-600"></p>
-      <button class="w-full bg-indigo-600 text-white py-2 rounded-lg text-sm">Login</button>
+      <button class="w-full bg-indigo-600 text-white py-2.5 rounded-xl text-sm font-medium hover:bg-indigo-700 transition">Login</button>
     </form>
-    <form id="registerForm" class="space-y-3 hidden">
-      <input id="regEmail" type="email" required placeholder="Email" class="w-full border rounded-lg px-3 py-2 text-sm">
-      <input id="regPassword" type="password" required minlength="8" placeholder="Password (min 8 characters)" class="w-full border rounded-lg px-3 py-2 text-sm">
+    <form id="registerForm" class="space-y-4 hidden">
+      <div class="uiverse-input-wrapper">
+        <input id="regEmail" type="email" required placeholder="Email">
+      </div>
+      <div class="uiverse-input-wrapper">
+        <input id="regPassword" type="password" required minlength="8" placeholder="Password (min 8 characters)">
+      </div>
       <p id="regError" class="text-sm text-red-600"></p>
-      <button class="w-full bg-indigo-600 text-white py-2 rounded-lg text-sm">Register</button>
+      <button class="w-full bg-indigo-600 text-white py-2.5 rounded-xl text-sm font-medium hover:bg-indigo-700 transition">Register</button>
     </form>
   </div>
 </div>
