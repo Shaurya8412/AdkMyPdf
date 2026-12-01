@@ -8,7 +8,8 @@ Every uploaded PDF also gets a short auto-generated summary, stored with the doc
 
 > [!NOTE]
 > **Project Status: Complete and deployed**  
-> This repository contains the complete backend API, a web frontend served by FastAPI itself, document summaries, and the end-to-end integration test suite (Phases 1–7). The app is deployed live on Render.  
+> This repository contains the complete backend API, a web frontend served by FastAPI itself, document summaries, and the end-to-end integration test suite (Phases 1–7).  
+> **Live Deployment (Render):** [https://adkmypdf.onrender.com](https://adkmypdf.onrender.com) · [Swagger API Docs](https://adkmypdf.onrender.com/docs)  
 > Future ideas, not yet built: a background job queue (Celery/Redis) for very large uploads, and database migrations with Alembic.
 
 ---
@@ -142,7 +143,7 @@ AskMyPdf is architected around six core engineering subsystems:
 | **Background Processing** | 🚧 Planned | Offload ingestion of 100+ page PDFs to Celery / Redis background queue |
 | **Database Migrations** | 🚧 Planned | Introduce Alembic for schema migrations |
 | **Containerization** | ✅ Complete | Dockerfile; image builds and runs locally with `/health` and `/docs` verified |
-| **Cloud Deployment** | ✅ Complete | Deployed on Render from the GitHub repository, Docker runtime |
+| **Cloud Deployment** | ✅ Complete | Deployed live on Render at [https://adkmypdf.onrender.com](https://adkmypdf.onrender.com) |
 
 ---
 
