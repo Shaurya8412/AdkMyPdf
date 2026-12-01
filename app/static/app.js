@@ -69,15 +69,15 @@ function closeModalFn() { $("authModal").classList.add("hidden"); }
 function showLoginTab() {
   $("loginForm").classList.remove("hidden");
   $("registerForm").classList.add("hidden");
-  $("showLoginBtn").className = "px-3 py-1 rounded-lg text-sm bg-indigo-600 text-white";
-  $("showRegisterBtn").className = "px-3 py-1 rounded-lg text-sm bg-slate-200";
+  $("showLoginBtn").className = "px-3 py-1 rounded-lg text-sm bg-[#2d4c3e] text-white font-medium";
+  $("showRegisterBtn").className = "px-3 py-1 rounded-lg text-sm bg-[#e3ebe0] text-slate-700 font-medium";
 }
 
 function showRegisterTab() {
   $("registerForm").classList.remove("hidden");
   $("loginForm").classList.add("hidden");
-  $("showRegisterBtn").className = "px-3 py-1 rounded-lg text-sm bg-indigo-600 text-white";
-  $("showLoginBtn").className = "px-3 py-1 rounded-lg text-sm bg-slate-200";
+  $("showRegisterBtn").className = "px-3 py-1 rounded-lg text-sm bg-[#2d4c3e] text-white font-medium";
+  $("showLoginBtn").className = "px-3 py-1 rounded-lg text-sm bg-[#e3ebe0] text-slate-700 font-medium";
 }
 
 async function loadDocuments() {
@@ -108,7 +108,7 @@ function renderDocuments() {
   documentsCache.forEach((doc) => {
     const item = document.createElement("div");
     const selected = doc.id === selectedDocId;
-    item.className = "border rounded-lg p-3 cursor-pointer " + (selected ? "border-indigo-500 bg-indigo-50" : "border-slate-200 hover:border-indigo-300");
+    item.className = "border rounded-lg p-3 cursor-pointer " + (selected ? "border-[#2d4c3e] bg-[#e6eee4]/90" : "border-[#cbd6c8] bg-white/60 hover:border-[#3e6654]");
     item.innerHTML =
       '<div class="flex items-center justify-between gap-2">' +
       '<div class="uiverse-doc-badge ' + (selected ? 'uiverse-doc-badge-active' : '') + ' flex-1 min-w-0" title="' + escapeHtml(docName(doc)) + '">' +
@@ -118,8 +118,8 @@ function renderDocuments() {
         '<svg viewBox="0 0 448 512" class="uiverse-del-icon"><path d="M135.2 17.7L128 32H32C14.3 32 0 46.3 0 64S14.3 96 32 96H416c17.7 0 32-14.3 32-32s-14.3-32-32-32H320l-7.2-14.3C307.4 6.8 296.3 0 284.2 0H163.8c-12.1 0-23.2 6.8-28.6 17.7zM416 128H32L53.2 467c1.6 25.3 22.6 45 47.9 45H346.9c25.3 0 46.3-19.7 47.9-45L416 128z"></path></svg>' +
       '</button>' +
       "</div>" +
-      '<p class="text-xs text-slate-400 mt-1">' + doc.page_count + " pages · " + doc.chunk_count + " chunks</p>" +
-      '<button data-summary="' + doc.id + '" class="mt-2 text-xs bg-slate-100 hover:bg-indigo-100 text-indigo-700 border border-slate-200 rounded-full px-3 py-1">Summary</button>' +
+      '<p class="text-xs text-slate-500 mt-1">' + doc.page_count + " pages · " + doc.chunk_count + " chunks</p>" +
+      '<button data-summary="' + doc.id + '" class="mt-2 text-xs bg-[#e6eee4] hover:bg-[#d7e5d4] text-[#1f3b2e] border border-[#bfd0bc] rounded-full px-3 py-1">Summary</button>' +
       '<div data-summary-box="' + doc.id + '" class="hidden">' +
       (doc.summary
         ? '<p class="text-xs text-slate-600 mt-2 whitespace-pre-wrap">' + escapeHtml(doc.summary) + "</p>"
@@ -200,10 +200,10 @@ function addMessage(role, html) {
   const wrap = document.createElement("div");
   if (role === "user") {
     wrap.className = "flex justify-end";
-    wrap.innerHTML = '<div class="bg-indigo-600 text-white rounded-2xl rounded-br-sm px-4 py-2 max-w-[80%] text-sm whitespace-pre-wrap">' + html + "</div>";
+    wrap.innerHTML = '<div class="bg-[#2d4c3e] text-white rounded-2xl rounded-br-sm px-4 py-2 max-w-[80%] text-sm whitespace-pre-wrap shadow-sm">' + html + "</div>";
   } else {
     wrap.className = "flex justify-start";
-    wrap.innerHTML = '<div class="bg-slate-100 rounded-2xl rounded-bl-sm px-4 py-2 max-w-[85%] text-sm">' + html + "</div>";
+    wrap.innerHTML = '<div class="bg-white/85 border border-[#d6e0d4] rounded-2xl rounded-bl-sm px-4 py-2 max-w-[85%] text-sm shadow-sm">' + html + "</div>";
   }
   $("chatMessages").appendChild(wrap);
   $("chatMessages").scrollTop = $("chatMessages").scrollHeight;
@@ -220,7 +220,7 @@ function renderAnswer(data) {
     data.sources.forEach((s) => {
       sourceCounter += 1;
       const pid = "src-" + sourceCounter;
-      html += '<button data-src="' + pid + '" class="bg-white border border-indigo-300 text-indigo-700 rounded-full px-2.5 py-0.5 text-xs">📄 ' + escapeHtml(s.filename) + " · page " + s.page_number + "</button>";
+      html += '<button data-src="' + pid + '" class="bg-white/90 border border-[#7ea18e] text-[#1f3b2e] hover:bg-[#e6eee4] rounded-full px-2.5 py-0.5 text-xs">📄 ' + escapeHtml(s.filename) + " · page " + s.page_number + "</button>";
       html += '<div id="' + pid + '" class="hidden w-full bg-white border rounded-lg p-2 text-xs whitespace-pre-wrap mt-1">' + escapeHtml(s.text) + "</div>";
     });
     html += "</div>";
@@ -289,7 +289,7 @@ async function runSearch(query) {
     box.innerHTML = "";
     data.results.forEach((r) => {
       const card = document.createElement("div");
-      card.className = "border border-slate-200 rounded-lg p-3";
+      card.className = "border border-[#cbd6c8] bg-white/75 rounded-lg p-3";
       const pct = Math.round(r.score * 100);
       card.innerHTML =
         '<div class="flex justify-between text-xs text-slate-500 mb-1">' +
@@ -311,8 +311,8 @@ function showTab(which) {
   $("chatPanel").classList.toggle("hidden", !chat);
   $("searchPanel").classList.toggle("hidden", chat);
   $("searchPanel").classList.toggle("flex", !chat);
-  $("tabChatBtn").className = "px-4 py-1.5 rounded-lg text-sm " + (chat ? "bg-indigo-600 text-white" : "bg-slate-200");
-  $("tabSearchBtn").className = "px-4 py-1.5 rounded-lg text-sm " + (!chat ? "bg-indigo-600 text-white" : "bg-slate-200");
+  $("tabChatBtn").className = "px-4 py-1.5 rounded-lg text-sm font-medium " + (chat ? "bg-[#2d4c3e] text-white shadow-sm" : "bg-[#e3ebe0]/90 text-slate-700");
+  $("tabSearchBtn").className = "px-4 py-1.5 rounded-lg text-sm font-medium " + (!chat ? "bg-[#2d4c3e] text-white shadow-sm" : "bg-[#e3ebe0]/90 text-slate-700");
 }
 
 $("loginBtn").addEventListener("click", openModal);
@@ -361,12 +361,12 @@ $("fileInput").addEventListener("change", (e) => {
 });
 $("dropZone").addEventListener("dragover", (e) => {
   e.preventDefault();
-  $("dropZone").classList.add("border-indigo-500");
+  $("dropZone").classList.add("border-[#2d4c3e]");
 });
-$("dropZone").addEventListener("dragleave", () => $("dropZone").classList.remove("border-indigo-500"));
+$("dropZone").addEventListener("dragleave", () => $("dropZone").classList.remove("border-[#2d4c3e]"));
 $("dropZone").addEventListener("drop", (e) => {
   e.preventDefault();
-  $("dropZone").classList.remove("border-indigo-500");
+  $("dropZone").classList.remove("border-[#2d4c3e]");
   if (e.dataTransfer.files.length > 0) uploadFile(e.dataTransfer.files[0]);
 });
 
