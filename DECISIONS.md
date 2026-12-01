@@ -1030,3 +1030,132 @@ Interview Q: "Why hide the summary behind a button instead of showing it directl
 
 Status: Done and tested.
 Summary button in document library: done and tested (D39).
+
+## D40 — Render Python deployment (`render.yaml`), CPU-only PyTorch, and CORS
+
+Context: After containerizing the backend, the app needed a live public deployment on Render's free tier without hitting build timeouts, 512 MB memory pressure, or cross-origin browser blocks. Blueprint deploys on Render also require billing verification on some accounts, whereas manual Web Service setup uses the same Python build and start commands directly.
+
+Decision: Add render.yaml (defining the web service buildCommand, startCommand, healthCheckPath: /health, autoDeploy: true, and environment variables) and runtime.txt (pinning python-3.12.6). In the Render build command, install torch explicitly from https://download.pytorch.org/whl/cpu before pip install -r requirements.txt so sentence-transformers does not pull full CUDA GPU wheels. Also add FastAPI CORSMiddleware in app/main.py allowing cross-origin requests and exposing the X-Request-ID header, and document both Render (https://adkmypdf.onrender.com) and Docker setup in README.md.
+
+Reasoning: Default PyTorch wheels bundle large CUDA libraries meant for NVIDIA GPUs, which are absent on Render free instances and bloat build time and slug size. Installing CPU-only PyTorch first keeps the dependency footprint small enough to build and boot within free-tier constraints, while runtime.txt ensures the server matches local Python 3.12.6 behaviour.
+
+Alternatives considered: (a) Deploying solely via Dockerfile with default pip install -r requirements.txt. (b) Using an external managed embedding API instead of local sentence-transformers + torch.
+
+Comparison: Option (a) downloads GPU-enabled torch unless overridden in the Dockerfile and takes longer on free builders. Option (b) shrinks the image further but removes zero-billing local embeddings and introduces a second external API failure point.
+
+Why not the alternatives: Keeping local embeddings preserves zero API cost per query and matches the architecture tested throughout Phases 4–7; overriding just the torch index URL solves the size problem without rewriting app/services/embeddings.py.
+
+Trade-offs: Render's free tier spins down after inactivity (cold start on the first request while loading all-MiniLM-L6-v2 into RAM) and uses ephemeral local disk, so SQLite and uploaded files reset on new deploys. CORSMiddleware currently uses allow_origins=["*"] alongside Bearer token auth rather than a locked-down origin list.
+
+System impact: Added render.yaml and runtime.txt; updated app/main.py with CORSMiddleware; updated README.md with live Render URL (https://adkmypdf.onrender.com), Features, Security, Project Structure, Deployment, and Contributing sections.
+
+Reconsider if: Traffic grows past a single instance or data persistence across deploys becomes required (then move metadata to managed PostgreSQL, PDFs/indexes to object storage, and tighten allow_origins to the production domain).
+
+Verification: Live deployment verified at https://adkmypdf.onrender.com/ and https://adkmypdf.onrender.com/health returning HTTP 200 OK; full pytest suite continues to pass (132 passed, 1 skipped).
+
+Interview Q: "Why install PyTorch from the CPU wheel index in Render's build command?" Answer: sentence-transformers depends on torch, whose default PyPI wheel includes hundreds of megabytes of CUDA GPU binaries unused on CPU cloud instances; fetching the CPU-only wheel cuts build size and avoids free-tier timeouts while keeping local embeddings intact.
+
+Status: Done and deployed (D40).
+
+## D41 — Editorial landing view, cleaned hero artwork, and unified workspace theme
+
+Context: The initial UI dropped visitors directly into a generic indigo-themed dashboard, and the user supplied an editorial watercolor illustration as the desired visual identity. Early iterations still had two issues: (1) the original illustration contained pre-baked newsletter text and an email capsule that left a blurry white rectangle after naive TELEA inpainting, and (2) the post-launch workspace panels used bright white cards and non-standard Tailwind opacity modifiers (/76, /68, /88, /86) that Tailwind v3 ignored, leaving text transparent over dark background hair.
+
+Decision: Split the single HTML entry into a landing view (#landingView) and a workspace view (#appWorkspace) toggled by showApp() and showLanding() over one continuous background (app/static/hero-bg.jpg?v=3). Clean the artwork from the original source using exact mask bounds, radial sage sky + grain reconstruction, and 7x7 exemplar patch texture synthesis (plus a ?v=3 cache buster). Set the AskMyPdf top-left brand in condensed Gondens-style display type (Antonio / Big Shoulders Display / Bebas Neue), the middle hero section in serif typography, and unify the workspace header, frosted glass panels, 3D folder, inputs, tabs, and chat/search surfaces around valid Tailwind opacity steps (/75, /80, /85, /90) in the sage (#dbe3d8), forest-green (#2d4c3e), and copper-terracotta (#a74d39) palette.
+
+Reasoning: Using one shared visual canvas with valid frosted sage-parchment panels makes the transition from landing to workspace feel cohesive while preserving >=4.5:1 text contrast over the artwork. Exemplar patch synthesis copies real watercolor curls rather than smearing bright border pixels across the hair.
+
+Alternatives considered: (a) Cropping off the top half of the hero image or blurring the entire workspace behind an 85% opaque veil. (b) Replacing the illustration with a flat CSS gradient.
+
+Comparison: Cropping loses the editorial composition, and an 85% full-screen veil hid the artwork completely in the workspace. Keeping the cleaned illustration behind translucent /80 glass panels preserves the atmosphere while keeping controls legible.
+
+Why not the alternatives: The user explicitly wanted the editorial illustration on the landing page and blended cleanly behind the upload, chat, and search workspace.
+
+Trade-offs: Exemplar-reconstructed areas inside the hair crown are synthetic texture rather than original brush strokes, and Tailwind CDN still requires internet access at page load. Query-string cache busting (?v=3) must be bumped manually if hero-bg.jpg changes again.
+
+System impact: Static frontend assets only (app/static/hero-bg.jpg, app/static/index.html, app/static/app.js). Zero backend API or database changes.
+
+Reconsider if: A bespoke SVG or high-resolution unlabelled source illustration replaces hero-bg.jpg, or the frontend moves to a compiled Tailwind build step with content-hashed asset filenames.
+
+Verification: Inspected app/static/hero-bg.jpg directly (no blurry bar or leftover text), verified valid Tailwind opacity classes across app/static/, and verified HTTP 200 on /, /static/app.js, and /static/hero-bg.jpg via FastAPI TestClient.
+
+Interview Q: "Why did your frosted glass cards look transparent in Tailwind v3?" Answer: Tailwind v3 only generates opacity modifiers in multiples of 5 unless bracketed (like /[0.76]); using /76 caused Tailwind to drop the background utility completely, so switching to standard /80 and /90 steps restored the frosted surface immediately.
+
+Status: Done and verified (D41).
+
+## D42 — Scoped Uiverse.io interactive components with preserved attribution
+
+Context: Standard browser form controls, spinners, and plain buttons felt flat against the editorial theme. The user selected seven community HTML/CSS/Tailwind components from Uiverse.io to elevate loading, inputs, buttons, uploads, document badges, deletion, and the landing CTA.
+
+Decision: Integrate all seven elements into app/static/index.html and app/static/app.js—quiet-duck-78 (Launch App button), grumpy-turtle-41 (bouncing-circle loader), ordinary-impala-4 (3D tactile inputs), smart-emu-83 (expanding delete pill), giant-deer-25 (letter-sliding action buttons), tame-sloth-39 (inset document name badges), and mighty-pig-13 (3D perspective folder dropzone, scaled compactly to fit the sidebar). Scope every CSS selector under .uiverse-* classes to prevent collisions, adapt colors to the sage/forest/terracotta palette, and retain each author's MIT License credit comment intact.
+
+Reasoning: Scoping prevents generic Uiverse rules (like bare button or .input) from breaking unrelated layout elements, while keeping each component's animation mechanics and MIT attribution preserves visual craft and licensing compliance.
+
+Alternatives considered: (a) Importing a third-party UI component library (e.g., DaisyUI or Radix/shadcn via React). (b) Hand-coding minimal flat controls from scratch.
+
+Comparison: Adopting a React component library would violate D37's no-build static architecture; flat controls would miss the tactile micro-interactions requested by the user.
+
+Why not the alternatives: Scoped CSS snippets fit directly inside index.html with zero build tooling or bundle overhead.
+
+Trade-offs: Hand-authored button letter spans (span-mother / span-mother2) must be kept in sync when button labels change, and custom CSS increases index.html length slightly (~400 lines of styles).
+
+System impact: app/static/index.html and app/static/app.js only. All element IDs and event hooks used by app logic remain unchanged.
+
+Reconsider if: The frontend migrates to a component framework where reusable Button/Input primitives can wrap the letter-span and Uiverse markup automatically.
+
+Verification: Verified visual classes, hover/focus states, upload dropzone click/drag-and-drop triggers, loader insertion during /chat and /search, and all 132 backend tests passing.
+
+Interview Q: "How do you safely embed third-party CSS snippets without breaking existing UI?" Answer: Namespace every generic selector under a scoped prefix (.uiverse-*), adapt dimensions and palette tokens to the host layout, verify touch/reduced-motion fallbacks, and keep the original MIT license comments alongside the adapted CSS.
+
+Status: Done and verified (D42).
+
+## D43 — Privacy-focused header and non-blocking inline delete confirmation
+
+Context: After login, the workspace header initially displayed the user's email address in plain text, and clicking delete on a PDF triggered a blocking browser window.confirm() dialog. The user asked to hide their email on the site, and UI review flagged native confirm() alerts as jarring and thread-blocking.
+
+Decision: Keep #userEmail hidden and empty in setLoggedIn() and setLoggedOut() in app/static/app.js so no email address is rendered in the header after authentication. Replace window.confirm("Delete this document?") with an inline confirmation strip ([data-confirm-box]) inside the document card showing "Delete permanently?" alongside Cancel and Delete buttons, disabling the confirm button while the DELETE /documents/{id} request is in flight.
+
+Reasoning: Hiding the email keeps screenshots and screen-shares private without altering JWT authentication or /auth/me. Inline confirmation keeps focus inside the document card the user just clicked, avoids blocking modal browser popups, and gives clear feedback while deletion runs.
+
+Alternatives considered: (a) Showing a truncated username prefix before @. (b) Creating a separate full-screen delete confirmation modal.
+
+Comparison: Any part of the email still exposes account identity on screen; a separate full-screen modal adds extra overlay focus management for a single-item card action.
+
+Why not the alternatives: Keeping the header clean with just the Logout button matches the user's explicit request, and an inline card confirmation stays lightweight and localized.
+
+Trade-offs: Users who manage multiple accounts cannot visually verify which email is currently signed in from the navbar; accidental clicks on the delete icon take two steps (icon click, then Confirm Delete) instead of one.
+
+System impact: app/static/app.js and app/static/index.html only (#userEmail hidden; inline confirm DOM added inside renderDocuments()). Backend /auth/me and DELETE /documents/{id} unchanged.
+
+Reconsider if: Multi-account switching is added later (then an explicit account-menu popover can reveal the email only when opened).
+
+Verification: Checked setLoggedIn/setLoggedOut in app/static/app.js and inline delete flow handlers; verified backend delete endpoints via tests/test_documents.py.
+
+Status: Done and verified (D43).
+
+## D44 — Responsive craft, accessibility, onboarding, and motion polish
+
+Context: A technical and visual audit of the static UI against design-engineering checklists (pbakaus/impeccable, emilkowalski/skills, leonxlnx/taste-skill) uncovered several rough edges: the sidebar and chat panel stayed side-by-side on narrow viewports, modal inputs lacked visible <label> tags and used sub-16px text (triggering iOS focus zoom), secondary labels had low contrast (<4.5:1), the chat area was blank before the first message, and modal/tab transitions lacked smooth easing and reduced-motion fallbacks.
+
+Decision: Refine app/static/index.html and app/static/app.js with concrete craft upgrades:
+- Responsive layout: switch workspace <main> to flex-col lg:flex-row, modal width to w-[min(24rem,calc(100vw-2rem))], and input font size to 1rem (16px).
+- Accessibility & semantics: add skip-to-content link, visible <label for> labels on auth forms, aria-selected / role="tablist" / role="dialog" / aria-live attributes, Escape + backdrop modal dismissal, keyboard Enter/Space support on #dropZone, and hue-tinted #44554b / #2f3d35 secondary text for >=4.5:1 contrast.
+- Typography & iconography: add CSS custom properties, 6-stop eased scrims (.hero-scrim, .workspace-scrim), themed ::selection / caret-color / custom scrollbars, inline stroke SVG icons (docIconSvg, copyIconSvg, checkIconSvg) replacing Unicode emojis, max-w-[65ch] reading measure on answers, and tabular-nums on counts and match percentages.
+- Onboarding & motion: render a context-aware empty state (#chatEmptyState) with 3 clickable starter prompts, add a Copy button on assistant answers that swaps to a checkmark for 1.8s, animate Chat/Search tab switches via a compositor-only translateX(.tab-indicator), scale modals cleanly from 0.96, add :active { transform: scale(0.97) } press feedback gated behind fine-pointer hover queries, and honor @media (prefers-reduced-motion: reduce).
+
+Reasoning: Small craft and accessibility details compound into an interface that works reliably on phones, keyboards, and screen readers while keeping animations smooth on the compositor without relying on heavy JS animation libraries.
+
+Alternatives considered: (a) Adding external libraries like Motion/Framer Motion or Lucide icons via CDN. (b) Leaving the desktop-first layout as-is.
+
+Comparison: Extra CDN scripts increase network dependency and complexity for a two-file vanilla JS UI; leaving fixed w-80 sidebars breaks the workspace completely on mobile viewports.
+
+Why not the alternatives: Inline SVGs and CSS variables/transitions deliver fast, zero-dependency polish with zero build steps.
+
+Trade-offs: More CSS rules and DOM template strings live inside index.html and app.js without a compiler or automated browser-UI test runner; responsive and interactive checks rely on manual/scripted checks rather than Playwright CI.
+
+System impact: Frontend files app/static/index.html and app/static/app.js only.
+
+Reconsider if: Interactive complexity grows to warrant a component test suite (e.g., Playwright E2E checks in CI) or bundled CSS/JS.
+
+Status: Done and verified locally (D44).
+Summary of UI, deployment, and craft refinements: done and tested (D40-D44).

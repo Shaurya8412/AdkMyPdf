@@ -2,18 +2,185 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#dbe3d8">
+<meta name="description" content="AskMyPdf — Upload PDFs, run semantic vector search, and ask questions with verifiable page-level citations.">
 <title>AskMyPdf</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232d4c3e'/%3E%3Cpath d='M10 8h8l4 4v12a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z' fill='none' stroke='%23f4f7f2' stroke-width='2'/%3E%3Cpath d='M18 8v4h4' fill='none' stroke='%23f4f7f2' stroke-width='2'/%3E%3Ccircle cx='16' cy='19' r='2.5' fill='%23a74d39'/%3E%3C/svg%3E">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Antonio:wght@700&family=Bebas+Neue&family=Big+Shoulders+Display:wght@800;900&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
+:root {
+  --bg-sage: #dbe3d8;
+  --surface-glass: rgba(244, 247, 242, 0.8);
+  --surface-header: rgba(238, 243, 236, 0.76);
+  --forest: #2d4c3e;
+  --forest-hover: #1f372c;
+  --forest-ink: #1a2620;
+  --muted-ink: #44554b;
+  --border-sage: rgba(182, 198, 179, 0.75);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+::selection {
+  background-color: var(--forest);
+  color: #f4f7f2;
+}
+
+input,
+textarea,
+button {
+  caret-color: var(--forest);
+}
+
+button:focus-visible,
+[tabindex]:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 2px;
+}
+
 .font-gondens {
   font-family: 'Antonio', 'Big Shoulders Display', 'Bebas Neue', sans-serif;
   letter-spacing: 0.05em;
   font-weight: 700;
   line-height: 1;
+}
+
+.hero-scrim {
+  background: linear-gradient(
+    to bottom,
+    rgba(219, 227, 216, 0.94) 0%,
+    rgba(219, 227, 216, 0.74) 22%,
+    rgba(219, 227, 216, 0.45) 45%,
+    rgba(219, 227, 216, 0.19) 68%,
+    rgba(219, 227, 216, 0.05) 86%,
+    rgba(219, 227, 216, 0) 100%
+  );
+}
+
+.workspace-scrim {
+  background: linear-gradient(
+    to bottom,
+    rgba(219, 227, 216, 0.72) 0%,
+    rgba(219, 227, 216, 0.42) 26%,
+    rgba(219, 227, 216, 0.16) 56%,
+    rgba(219, 227, 216, 0.04) 84%,
+    rgba(219, 227, 216, 0) 100%
+  );
+}
+
+.custom-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(45, 76, 62, 0.28) transparent;
+}
+.custom-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(45, 76, 62, 0.28);
+  border-radius: 9999px;
+}
+.custom-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(45, 76, 62, 0.45);
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+.text-pretty {
+  text-wrap: pretty;
+}
+
+/* Modal & item micro-interactions (scale from 0.96 + opacity, never scale(0)) */
+.modal-backdrop {
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out);
+}
+.modal-backdrop[data-open="true"] {
+  opacity: 1;
+}
+.modal-card {
+  opacity: 0;
+  transform: scale(0.96) translateY(6px);
+  transition: transform 220ms var(--ease-out), opacity 180ms var(--ease-out);
+}
+.modal-backdrop[data-open="true"] .modal-card {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+
+@keyframes msgEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.msg-enter {
+  animation: msgEnter 200ms var(--ease-out) both;
+}
+
+@keyframes heroEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-enter-1 {
+  animation: heroEnter 520ms var(--ease-enter) 0ms both;
+}
+.hero-enter-2 {
+  animation: heroEnter 520ms var(--ease-enter) 70ms both;
+}
+.hero-enter-3 {
+  animation: heroEnter 520ms var(--ease-enter) 140ms both;
+}
+
+.tab-switch {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: 12px;
+  background-color: rgba(227, 235, 224, 0.92);
+  border: 1px solid rgba(185, 201, 182, 0.65);
+}
+
+.tab-indicator {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 8px;
+  background-color: var(--forest);
+  box-shadow: 0 2px 6px rgba(27, 48, 36, 0.22);
+  transition: transform 220ms var(--ease-in-out);
+  pointer-events: none;
+}
+
+.pressable {
+  transition: transform 160ms var(--ease-out), background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 180ms var(--ease-out);
+}
+.pressable:active {
+  transform: scale(0.97);
 }
 
 /*
@@ -31,39 +198,41 @@ MIT License, Copyright (c) adamgiebl (Adam Giebl)
   color: #ffffff;
   background: #243e33;
   background: linear-gradient(135deg, #182a22, #2d4c3e, #3e6654);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   letter-spacing: 0.05em;
   border-radius: 18px;
-  box-shadow: 0 10px 25px rgba(27, 48, 36, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.2);
-  transition: transform 0.2s ease, box-shadow 0.3s ease, background 0.3s ease;
+  box-shadow: 0 10px 24px rgba(27, 48, 36, 0.36), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+  transition: transform 180ms var(--ease-out), box-shadow 220ms var(--ease-out), background 220ms ease;
 }
 
-.uiverse-launch-btn:hover {
-  background: linear-gradient(135deg, #1b3026, #345747, #487762);
-  box-shadow: 0 14px 30px rgba(27, 48, 36, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.3);
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .uiverse-launch-btn:hover {
+    background: linear-gradient(135deg, #1b3026, #345747, #487762);
+    box-shadow: 0 14px 28px rgba(27, 48, 36, 0.48), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+    transform: translateY(-2px);
+  }
+
+  .uiverse-launch-btn:hover svg {
+    transform: translateX(5px) rotate(90deg);
+  }
+
+  .uiverse-launch-btn:hover span {
+    transform: translateX(7px);
+  }
 }
 
 .uiverse-launch-btn:active {
-  transform: translateY(1px) scale(0.98);
+  transform: translateY(1px) scale(0.97);
 }
 
 .uiverse-launch-btn svg {
   margin-right: 6px;
   transform: rotate(30deg);
-  transition: transform 0.5s cubic-bezier(0.76, 0, 0.24, 1);
+  transition: transform 280ms var(--ease-out);
 }
 
 .uiverse-launch-btn span {
-  transition: transform 0.5s cubic-bezier(0.76, 0, 0.24, 1);
-}
-
-.uiverse-launch-btn:hover svg {
-  transform: translateX(5px) rotate(90deg);
-}
-
-.uiverse-launch-btn:hover span {
-  transform: translateX(7px);
+  transition: transform 280ms var(--ease-out);
 }
 
 /*
@@ -169,25 +338,27 @@ MIT License, Copyright (c) adamgiebl (Adam Giebl)
 }
 
 .uiverse-input-wrapper input {
-  background-color: #eee;
+  background-color: #e4eae1;
   border: none;
-  padding: 0.75rem 1rem;
-  font-size: 0.95rem;
+  padding: 0.72rem 1rem;
+  font-size: 1rem;
   width: 100%;
   border-radius: 1rem;
-  color: #1e293b;
-  box-shadow: 0 0.35rem #dfd9d9;
-  transition: box-shadow 0.2s ease, outline-color 0.2s ease;
+  color: #1a2620;
+  box-shadow: 0 0.35rem #c5d0c1;
+  transition: box-shadow 180ms var(--ease-out), background-color 180ms ease, outline-color 180ms ease;
   box-sizing: border-box;
 }
 
 .uiverse-input-wrapper input:focus {
-  outline: 2px solid lightcoral;
+  background-color: #f4f7f1;
+  box-shadow: 0 0.35rem #d6b6ae;
+  outline: 2px solid #a74d39;
   outline-offset: 1px;
 }
 
 .uiverse-input-wrapper input::placeholder {
-  color: #94a3b8;
+  color: #4f6157;
 }
 
 /*
@@ -198,13 +369,13 @@ MIT License, Copyright (c) vinodjangid07 (Vinod Jangid)
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background-color: rgb(20, 20, 20);
+  background-color: #1f2f26;
   border: none;
   font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.164);
+  box-shadow: 0px 2px 8px rgba(26, 38, 32, 0.2);
   cursor: pointer;
   transition-duration: .3s;
   overflow: hidden;
@@ -219,14 +390,14 @@ MIT License, Copyright (c) vinodjangid07 (Vinod Jangid)
 }
 
 .uiverse-del-icon path {
-  fill: white;
+  fill: #f4f7f2;
 }
 
 .uiverse-del-btn:hover {
   width: 88px;
   border-radius: 50px;
   transition-duration: .3s;
-  background-color: rgb(255, 69, 69);
+  background-color: #a74d39;
   align-items: center;
 }
 
@@ -271,7 +442,7 @@ MIT License, Copyright (c) KINGFRESS (KING'FRESS)
   align-items: center;
   position: relative;
   overflow: hidden;
-  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 160ms var(--ease-out), background-color 180ms ease, box-shadow 180ms var(--ease-out);
   box-shadow: 0 4px 12px rgba(27, 48, 36, 0.28);
   font-size: 0.875rem;
 }
@@ -279,6 +450,10 @@ MIT License, Copyright (c) KINGFRESS (KING'FRESS)
 .uiverse-btn:hover {
   background-color: #1f372c;
   box-shadow: 0 6px 16px rgba(27, 48, 36, 0.38);
+}
+
+.uiverse-btn:active {
+  transform: scale(0.97);
 }
 
 .uiverse-btn .span-mother {
@@ -345,67 +520,96 @@ MIT License, Copyright (c) Praashoo7 (Prashant)
   outline: none;
   border-radius: 12px;
   padding: 0.5em 0.85em;
-  background-color: #e3ebe0;
-  box-shadow: inset 2px 4px 8px rgba(0, 0, 0, 0.14);
-  transition: 300ms ease-in-out;
+  background-color: #dbe4d7;
+  box-shadow: inset 2px 3px 7px rgba(26, 38, 32, 0.14);
+  transition: transform 200ms var(--ease-out), background-color 200ms ease, box-shadow 200ms var(--ease-out), color 180ms ease;
   font-size: 0.825rem;
   font-weight: 600;
-  color: #1e293b;
-  display: block;
+  color: #1a2620;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
   cursor: pointer;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.uiverse-doc-badge:hover,
-.uiverse-doc-badge:focus {
-  background-color: #ffffff;
-  transform: scale(1.02);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1), inset 0 0 0 1px #b8c7b5;
+@media (hover: hover) and (pointer: fine) {
+  .uiverse-doc-badge:hover,
+  .uiverse-doc-badge:focus {
+    background-color: #eef3ec;
+    transform: scale(1.015);
+    box-shadow: 0 4px 12px rgba(26, 38, 32, 0.08), inset 0 0 0 1px #adc0a9;
+  }
 }
 
 .uiverse-doc-badge-active {
-  background-color: #ffffff;
+  background-color: #f4f7f1;
   color: #1f3b2e;
-  box-shadow: 0 4px 14px rgba(45, 76, 62, 0.22), inset 0 0 0 1.5px #2d4c3e;
-  transform: scale(1.02);
+  box-shadow: 0 4px 14px rgba(45, 76, 62, 0.18), inset 0 0 0 1.5px #2d4c3e;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uiverse-launch-btn,
+  .uiverse-launch-btn svg,
+  .uiverse-launch-btn span,
+  .uiverse-btn,
+  .uiverse-btn span,
+  .uiverse-doc-badge,
+  .uiverse-del-btn,
+  .uiverse-del-icon,
+  .modal-card,
+  .pressable {
+    transition-property: opacity, background-color, border-color, color, box-shadow !important;
+    transition-duration: 150ms !important;
+    transform: none !important;
+  }
+  .msg-enter,
+  .hero-enter-1,
+  .hero-enter-2,
+  .hero-enter-3 {
+    animation: none !important;
+  }
+  .tab-indicator {
+    transition-duration: 0ms !important;
+  }
 }
 </style>
 </head>
-<body class="bg-[#dbe3d8] text-slate-800 min-h-screen flex flex-col font-sans selection:bg-amber-300 selection:text-slate-900">
+<body class="bg-[#dbe3d8] text-[#1a2620] min-h-screen flex flex-col font-sans antialiased">
+<a href="#heroMain" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-50 focus:bg-[#2d4c3e] focus:text-white focus:px-3 focus:py-2 focus:rounded-lg focus:text-sm focus:font-medium">Skip to content</a>
 
-<!-- LANDING VIEW (Match screenshot aesthetic with artistic hero background) -->
-<div id="landingView" class="relative min-h-screen flex flex-col justify-between bg-[#dbe3d8] bg-cover bg-bottom bg-no-repeat transition-all duration-700" style="background-image: url('/static/hero-bg.jpg');">
+<!-- LANDING VIEW (Editorial layout over hero background) -->
+<div id="landingView" class="relative min-h-screen flex flex-col justify-between bg-[#dbe3d8] bg-cover bg-bottom bg-no-repeat" style="background-image: url('/static/hero-bg.jpg?v=3');">
   
-  <!-- Soft top gradient so navigation and header are crystal clear -->
-  <div class="absolute inset-0 bg-gradient-to-b from-[#dbe3d8] via-[#dbe3d8]/50 to-transparent pointer-events-none"></div>
+  <!-- Eased gradient scrim so navigation and hero copy stay crisp without a visible band -->
+  <div class="hero-scrim absolute inset-0 pointer-events-none"></div>
 
   <!-- Landing Navbar -->
-  <header class="relative z-10 px-8 py-6 flex items-center justify-between max-w-7xl w-full mx-auto">
-    <div class="flex items-center gap-2 cursor-pointer" onclick="showLanding()">
-      <span class="font-gondens text-3xl md:text-4xl text-slate-900 tracking-wider">AskMyPdf</span>
-    </div>
+  <header class="relative z-10 px-4 sm:px-6 lg:px-8 py-6 flex items-center justify-between max-w-7xl w-full mx-auto">
+    <button type="button" class="pressable flex items-center gap-2 cursor-pointer rounded-md" onclick="showLanding()" aria-label="AskMyPdf Home">
+      <span class="font-gondens text-3xl md:text-4xl text-[#1a2620] tracking-wider">AskMyPdf</span>
+    </button>
   </header>
 
   <!-- Hero Content Center -->
-  <div class="relative z-10 flex flex-col items-center text-center px-4 pt-8 pb-32 max-w-3xl mx-auto my-auto font-serif">
-    <span class="text-xs uppercase tracking-[0.28em] text-slate-600 font-bold mb-4">The Document Intelligence Engine</span>
-    <h1 class="font-serif text-5xl md:text-6xl text-slate-900 tracking-tight leading-[1.12]">
+  <main id="heroMain" class="relative z-10 flex flex-col items-center text-center px-4 sm:px-6 lg:px-8 pt-6 pb-28 sm:pb-32 max-w-3xl mx-auto my-auto font-serif">
+    <span class="hero-enter-1 text-xs uppercase tracking-[0.28em] text-[#44554b] font-bold mb-4">The Document Intelligence Engine</span>
+    <h1 class="hero-enter-1 font-serif text-4xl sm:text-5xl md:text-6xl text-[#1a2620] tracking-[-0.02em] leading-[1.1] text-balance">
       The knowledge worth<br><span class="italic font-normal">your questions.</span>
     </h1>
-    <p class="text-slate-700 text-base md:text-lg max-w-xl mt-6 font-normal leading-relaxed">
+    <p class="hero-enter-2 text-[#2f3d35] text-base md:text-lg max-w-[54ch] mt-6 font-normal leading-relaxed text-pretty">
       A zero-black-box RAG backend for querying PDFs with dense vector search, recursive chunking, and guaranteed zero-hallucination citations.
     </p>
 
     <!-- Center Launch App Button (quiet-duck-78) -->
-    <div class="mt-8 flex flex-col items-center">
-      <button id="enterAppBtn" onclick="showApp()" class="uiverse-launch-btn">
+    <div class="hero-enter-3 mt-8 flex flex-col items-center">
+      <button id="enterAppBtn" type="button" onclick="showApp()" class="uiverse-launch-btn">
         <svg
           height="24"
           width="24"
           viewBox="0 0 24 24"
           xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
         >
           <path d="M0 0h24v24H0z" fill="none"></path>
           <path
@@ -415,153 +619,170 @@ MIT License, Copyright (c) Praashoo7 (Prashant)
         </svg>
         <span>Launch App</span>
       </button>
-      <span class="text-xs text-slate-500 mt-3 tracking-wide">Click to launch workspace</span>
     </div>
-  </div>
+  </main>
 
-  <div class="h-20"></div>
+  <div class="h-16 sm:h-20"></div>
 </div>
 
 <!-- MAIN APP WORKSPACE (Same hero background and sage-green glassmorphic panels) -->
-<div id="appWorkspace" class="hidden relative min-h-screen flex flex-col bg-[#dbe3d8] bg-fixed bg-cover bg-bottom bg-no-repeat transition-all duration-700" style="background-image: url('/static/hero-bg.jpg');">
+<div id="appWorkspace" class="hidden relative min-h-screen flex flex-col bg-[#dbe3d8] bg-fixed bg-cover bg-bottom bg-no-repeat" style="background-image: url('/static/hero-bg.jpg?v=3');">
 
-  <!-- Soft top gradient matching landing view so hero artwork remains clearly visible -->
-  <div class="absolute inset-0 bg-gradient-to-b from-[#dbe3d8]/75 via-[#dbe3d8]/30 to-transparent pointer-events-none"></div>
+  <!-- Soft eased top gradient matching landing view so hero artwork remains clearly visible -->
+  <div class="workspace-scrim absolute inset-0 pointer-events-none"></div>
 
   <div class="relative z-10 min-h-screen flex flex-col">
     
     <!-- Workspace Header -->
-    <header class="bg-[#eef3ec]/70 backdrop-blur-md shadow-sm border-b border-[#b9c9b6]/60 px-6 py-3 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <button onclick="showLanding()" class="text-xs uppercase tracking-wider text-slate-600 hover:text-[#2d4c3e] transition flex items-center gap-1 font-semibold">
-          <span>&larr;</span> <span>Home</span>
-        </button>
-        <span class="text-slate-400">|</span>
-        <h1 class="font-gondens text-2xl text-slate-900 cursor-pointer tracking-wider" onclick="showLanding()">AskMyPdf</h1>
-      </div>
-      <div class="flex items-center gap-3">
-        <span id="userEmail" class="hidden"></span>
-        <button id="loginBtn" class="uiverse-btn">
-          <span class="span-mother"><span>L</span><span>o</span><span>g</span><span>i</span><span>n</span></span>
-          <span class="span-mother2"><span>L</span><span>o</span><span>g</span><span>i</span><span>n</span></span>
-        </button>
-        <button id="logoutBtn" class="uiverse-btn uiverse-btn-secondary hidden">
-          <span class="span-mother"><span>L</span><span>o</span><span>g</span><span>o</span><span>u</span><span>t</span></span>
-          <span class="span-mother2"><span>L</span><span>o</span><span>g</span><span>o</span><span>u</span><span>t</span></span>
-        </button>
+    <header class="bg-[#dde5da]/75 backdrop-blur-md shadow-sm border-b border-[#b2c2ae]/60">
+      <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="showLanding()" class="pressable text-xs uppercase tracking-wider text-[#44554b] hover:text-[#a74d39] flex items-center gap-1.5 font-semibold py-1 px-1.5 rounded-md">
+            <span aria-hidden="true">&larr;</span> <span>Home</span>
+          </button>
+          <span class="text-[#a8baa3]" aria-hidden="true">|</span>
+          <button type="button" onclick="showLanding()" class="pressable font-gondens text-2xl text-[#1a2620] cursor-pointer tracking-wider rounded-md">AskMyPdf</button>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="userEmail" class="hidden"></span>
+          <button id="loginBtn" type="button" class="uiverse-btn">
+            <span class="span-mother"><span>L</span><span>o</span><span>g</span><span>i</span><span>n</span></span>
+            <span class="span-mother2" aria-hidden="true"><span>L</span><span>o</span><span>g</span><span>i</span><span>n</span></span>
+          </button>
+          <button id="logoutBtn" type="button" class="uiverse-btn uiverse-btn-secondary hidden">
+            <span class="span-mother"><span>L</span><span>o</span><span>g</span><span>o</span><span>u</span><span>t</span></span>
+            <span class="span-mother2" aria-hidden="true"><span>L</span><span>o</span><span>g</span><span>o</span><span>u</span><span>t</span></span>
+          </button>
+        </div>
       </div>
     </header>
 
-    <main class="flex flex-1 max-w-7xl w-full mx-auto p-4 gap-4">
+    <main id="workspaceMain" class="msg-enter flex flex-col lg:flex-row flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 gap-4 lg:gap-5 min-w-0">
 
       <!-- Left Sidebar: Document Library -->
-      <aside class="w-80 shrink-0 bg-[#f4f7f2]/75 backdrop-blur-md rounded-2xl shadow-xl border border-white/60 p-4 h-fit">
-        <h2 class="font-semibold text-slate-800 mb-3 flex items-center justify-between">
+      <aside class="w-full lg:w-80 shrink-0 bg-[#e9efe7]/80 backdrop-blur-md rounded-2xl shadow-[0_14px_36px_rgba(26,38,32,0.1)] border border-[#f5f8f3]/60 p-4 h-fit min-w-0">
+        <h2 class="font-serif font-semibold text-[#1a2620] mb-3 flex items-center justify-between text-xl tracking-[-0.01em]">
           <span>Your documents</span>
-          <span class="text-[11px] font-normal text-slate-500">PDF Library</span>
+          <span class="font-sans text-xs font-medium text-[#44554b]">PDF Library</span>
         </h2>
         
         <!--
         From Uiverse.io by Cobp - https://uiverse.io/Cobp/mighty-pig-13
         MIT License, Copyright (c) Cobp (Fabio Cobb)
         -->
-        <div id="dropZone" class="relative group flex flex-col items-center justify-center w-full py-3 px-2 border-2 border-dashed border-[#b9c9b6] hover:border-[#2d4c3e] rounded-2xl cursor-pointer transition bg-[#eef3ec]/70 overflow-hidden">
+        <div id="dropZone" tabindex="0" role="button" aria-label="Upload PDF file by dragging and dropping or pressing Enter to browse" class="pressable relative group flex flex-col items-center justify-center w-full py-3 px-2 border-2 border-dashed border-[#a8baa3] hover:border-[#a74d39] rounded-2xl cursor-pointer bg-[#dfe7dc]/70 overflow-hidden">
           <div class="relative flex items-center justify-center h-28 w-full">
             <div class="file relative w-60 h-40 cursor-pointer origin-center [perspective:1500px] z-20 scale-[0.62] transition-transform duration-300 group-hover:scale-[0.66]">
-              <div class="work-5 bg-amber-600 w-full h-full origin-top rounded-2xl rounded-tl-none group-hover:shadow-[0_20px_40px_rgba(0,0,0,.2)] transition-all ease duration-300 relative after:absolute after:content-[''] after:bottom-[99%] after:left-0 after:w-20 after:h-4 after:bg-amber-600 after:rounded-t-2xl before:absolute before:content-[''] before:-top-[15px] before:left-[75.5px] before:w-4 before:h-4 before:bg-amber-600 before:[clip-path:polygon(0_35%,0%_100%,50%_100%);]"></div>
-              <div class="work-4 absolute inset-1 bg-zinc-400 rounded-2xl transition-all ease duration-300 origin-bottom select-none group-hover:[transform:rotateX(-20deg)]"></div>
-              <div class="work-3 absolute inset-1 bg-zinc-300 rounded-2xl transition-all ease duration-300 origin-bottom group-hover:[transform:rotateX(-30deg)]"></div>
-              <div class="work-2 absolute inset-1 bg-zinc-200 rounded-2xl transition-all ease duration-300 origin-bottom group-hover:[transform:rotateX(-38deg)]"></div>
-              <div class="work-1 absolute bottom-0 bg-gradient-to-t from-amber-500 to-amber-400 w-full h-[156px] rounded-2xl rounded-tr-none after:absolute after:content-[''] after:bottom-[99%] after:right-0 after:w-[146px] after:h-[16px] after:bg-amber-400 after:rounded-t-2xl before:absolute before:content-[''] before:-top-[10px] before:right-[142px] before:size-3 before:bg-amber-400 before:[clip-path:polygon(100%_14%,50%_100%,100%_100%);] transition-all ease duration-300 origin-bottom flex items-end group-hover:shadow-[inset_0_20px_40px_#fbbf24,_inset_0_-20px_40px_#d97706] group-hover:[transform:rotateX(-46deg)_translateY(1px)]"></div>
+              <div class="work-5 bg-[#8f3e2c] w-full h-full origin-top rounded-2xl rounded-tl-none group-hover:shadow-[0_20px_40px_rgba(26,38,32,.22)] transition-all ease duration-300 relative after:absolute after:content-[''] after:bottom-[99%] after:left-0 after:w-20 after:h-4 after:bg-[#8f3e2c] after:rounded-t-2xl before:absolute before:content-[''] before:-top-[15px] before:left-[75.5px] before:w-4 before:h-4 before:bg-[#8f3e2c] before:[clip-path:polygon(0_35%,0%_100%,50%_100%);]"></div>
+              <div class="work-4 absolute inset-1 bg-[#c3d0be] rounded-2xl transition-all ease duration-300 origin-bottom select-none group-hover:[transform:rotateX(-20deg)]"></div>
+              <div class="work-3 absolute inset-1 bg-[#d5dfd1] rounded-2xl transition-all ease duration-300 origin-bottom group-hover:[transform:rotateX(-30deg)]"></div>
+              <div class="work-2 absolute inset-1 bg-[#e4eadf] rounded-2xl transition-all ease duration-300 origin-bottom group-hover:[transform:rotateX(-38deg)]"></div>
+              <div class="work-1 absolute bottom-0 bg-gradient-to-t from-[#a74d39] to-[#bf6651] w-full h-[156px] rounded-2xl rounded-tr-none after:absolute after:content-[''] after:bottom-[99%] after:right-0 after:w-[146px] after:h-[16px] after:bg-[#bf6651] after:rounded-t-2xl before:absolute before:content-[''] before:-top-[10px] before:right-[142px] before:size-3 before:bg-[#bf6651] before:[clip-path:polygon(100%_14%,50%_100%,100%_100%);] transition-all ease duration-300 origin-bottom flex items-end group-hover:shadow-[inset_0_20px_40px_#d4826d,_inset_0_-20px_40px_#8f3e2c] group-hover:[transform:rotateX(-46deg)_translateY(1px)]"></div>
             </div>
           </div>
-          <p class="text-xs font-semibold text-slate-700 mt-1 group-hover:text-[#2d4c3e] transition">Drag &amp; drop a PDF here</p>
-          <p class="text-[11px] text-slate-500">or click to browse (max 20 MB · 150 pages)</p>
+          <p class="text-xs font-semibold text-[#1a2620] mt-1 group-hover:text-[#8f3e2c] transition-colors">Drag &amp; drop a PDF here</p>
+          <p class="text-xs text-[#44554b] tabular-nums">or click to browse (max 20 MB &middot; 150 pages)</p>
         </div>
 
         <input id="fileInput" type="file" accept="application/pdf" class="hidden">
-        <div id="uploadWrap" class="hidden mt-3">
-          <div class="w-full bg-[#dbe3d8] rounded-full h-2">
-            <div id="uploadBar" class="bg-[#2d4c3e] h-2 rounded-full" style="width:0%"></div>
+        <div id="uploadWrap" class="hidden mt-3" aria-live="polite">
+          <div class="w-full bg-[#ced9ca] rounded-full h-2 overflow-hidden">
+            <div id="uploadBar" class="bg-[#a74d39] h-2 rounded-full transition-[width] duration-150" style="width:0%"></div>
           </div>
-          <p id="uploadStatus" class="text-xs text-slate-600 mt-1"></p>
+          <p id="uploadStatus" class="text-xs text-[#44554b] mt-1 tabular-nums"></p>
         </div>
-        <p id="docError" class="text-sm text-red-600 mt-2"></p>
-        <div id="docList" class="mt-3 space-y-2"></div>
-        <p class="text-xs text-slate-500 mt-3">Tip: click a document to chat with only that one. Click again to chat with all.</p>
+        <p id="docError" class="text-sm text-[#8f3e2c] mt-2 font-medium" role="alert"></p>
+        <div id="docList" class="mt-3 space-y-1.5"></div>
+        <p class="text-xs text-[#44554b] mt-3 leading-relaxed">Tip: click a document to chat with only that one. Click again to chat with all.</p>
       </aside>
 
       <!-- Right Main Panel: Chat & Search -->
-      <section class="flex-1 bg-[#f4f7f2]/75 backdrop-blur-md rounded-2xl shadow-xl border border-white/60 p-4 flex flex-col min-h-[70vh]">
-        <div class="flex gap-2 border-b border-[#cbd6c8]/80 pb-3">
-          <button id="tabChatBtn" class="px-4 py-1.5 rounded-lg text-sm bg-[#2d4c3e] text-white font-medium shadow-sm">Chat</button>
-          <button id="tabSearchBtn" class="px-4 py-1.5 rounded-lg text-sm bg-[#e3ebe0]/90 text-slate-700 font-medium">Search</button>
+      <section class="flex-1 bg-[#e9efe7]/80 backdrop-blur-md rounded-2xl shadow-[0_14px_36px_rgba(26,38,32,0.1)] border border-[#f5f8f3]/60 p-4 flex flex-col min-h-[65vh] lg:min-h-[72vh] min-w-0">
+        <div class="border-b border-[#b9c8b4]/75 pb-3 flex items-center justify-between gap-3 flex-wrap">
+          <div class="tab-switch" role="tablist" aria-label="Workspace mode">
+            <span id="tabIndicator" class="tab-indicator" aria-hidden="true"></span>
+            <button id="tabChatBtn" type="button" role="tab" aria-selected="true" aria-controls="chatPanel" class="pressable relative z-10 px-4 py-1.5 rounded-lg text-sm text-white font-medium">Chat</button>
+            <button id="tabSearchBtn" type="button" role="tab" aria-selected="false" aria-controls="searchPanel" class="pressable relative z-10 px-4 py-1.5 rounded-lg text-sm text-[#1a2620] font-medium">Search</button>
+          </div>
+          <p id="chatScope" class="font-serif italic text-sm text-[#3c4d43] truncate">Chatting with: all documents</p>
         </div>
 
-        <div id="chatPanel" class="flex flex-col flex-1">
-          <p id="chatScope" class="text-xs text-slate-500 py-2">Chatting with: all documents</p>
-          <div id="chatMessages" class="flex-1 overflow-y-auto space-y-3 py-2 pr-1"></div>
-          <form id="chatForm" class="flex gap-2 pt-3 border-t border-[#cbd6c8]/80 items-center">
-            <div class="uiverse-input-wrapper flex-1">
-              <input id="chatInput" type="text" maxlength="1000" placeholder="Ask a question about your PDFs...">
+        <div id="chatPanel" role="tabpanel" aria-labelledby="tabChatBtn" class="flex flex-col flex-1 min-h-0">
+          <div id="chatMessages" class="custom-scroll flex-1 overflow-y-auto space-y-3 py-3 pr-1" aria-live="polite"></div>
+          <form id="chatForm" class="flex gap-2.5 pt-3 border-t border-[#b9c8b4]/75 items-center">
+            <div class="uiverse-input-wrapper flex-1 min-w-0">
+              <input id="chatInput" type="text" maxlength="1000" aria-label="Ask a question about your PDFs" placeholder="Ask a question about your PDFs...">
             </div>
-            <button class="uiverse-btn shrink-0">
+            <button type="submit" class="uiverse-btn shrink-0">
               <span class="span-mother"><span>S</span><span>e</span><span>n</span><span>d</span></span>
-              <span class="span-mother2"><span>S</span><span>e</span><span>n</span><span>d</span></span>
+              <span class="span-mother2" aria-hidden="true"><span>S</span><span>e</span><span>n</span><span>d</span></span>
             </button>
           </form>
         </div>
 
-        <div id="searchPanel" class="hidden flex-col flex-1">
-          <form id="searchForm" class="flex gap-2 py-3 items-center">
-            <div class="uiverse-input-wrapper flex-1">
-              <input id="searchInput" type="text" maxlength="1000" placeholder="Search inside your PDFs...">
+        <div id="searchPanel" role="tabpanel" aria-labelledby="tabSearchBtn" class="hidden flex-col flex-1 min-h-0">
+          <form id="searchForm" class="flex gap-2.5 py-3 items-center">
+            <div class="uiverse-input-wrapper flex-1 min-w-0">
+              <input id="searchInput" type="text" maxlength="1000" aria-label="Search inside your PDFs" placeholder="Search inside your PDFs...">
             </div>
-            <button class="uiverse-btn shrink-0">
+            <button type="submit" class="uiverse-btn shrink-0">
               <span class="span-mother"><span>S</span><span>e</span><span>a</span><span>r</span><span>c</span><span>h</span></span>
-              <span class="span-mother2"><span>S</span><span>e</span><span>a</span><span>r</span><span>c</span><span>h</span></span>
+              <span class="span-mother2" aria-hidden="true"><span>S</span><span>e</span><span>a</span><span>r</span><span>c</span><span>h</span></span>
             </button>
           </form>
-          <div id="searchResults" class="space-y-3 overflow-y-auto pr-1"></div>
+          <div id="searchResults" class="custom-scroll space-y-3 overflow-y-auto pr-1" aria-live="polite"></div>
         </div>
       </section>
     </main>
   </div>
 </div>
 
-<div id="authModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
-  <div class="bg-[#f4f7f2]/95 backdrop-blur-md rounded-2xl shadow-2xl w-96 p-6 border border-[#cbd5c0]">
+<div id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" data-open="false" class="modal-backdrop hidden fixed inset-0 bg-black/45 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+  <div class="modal-card bg-[#eaece6]/95 backdrop-blur-md rounded-2xl shadow-2xl w-[min(24rem,calc(100vw-2rem))] p-6 border border-[#b5c5b1]">
+    <h2 id="authModalTitle" class="sr-only">Account authentication</h2>
     <div class="flex justify-between items-center mb-4">
-      <div class="flex gap-2">
-        <button id="showLoginBtn" class="px-3 py-1 rounded-lg text-sm bg-[#2d4c3e] text-white font-medium">Login</button>
-        <button id="showRegisterBtn" class="px-3 py-1 rounded-lg text-sm bg-[#e3ebe0] text-slate-700 font-medium">Register</button>
+      <div class="flex gap-2" role="tablist" aria-label="Authentication mode">
+        <button id="showLoginBtn" type="button" role="tab" aria-selected="true" class="pressable px-3.5 py-1.5 rounded-lg text-sm bg-[#2d4c3e] text-white font-medium">Login</button>
+        <button id="showRegisterBtn" type="button" role="tab" aria-selected="false" class="pressable px-3.5 py-1.5 rounded-lg text-sm bg-[#dbe4d7] text-[#1a2620] hover:bg-[#cdd9c8] font-medium">Register</button>
       </div>
-      <button id="closeModal" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
+      <button id="closeModal" type="button" aria-label="Close authentication modal" class="pressable text-[#44554b] hover:text-[#1a2620] w-8 h-8 flex items-center justify-center rounded-lg text-2xl leading-none">&times;</button>
     </div>
     <form id="loginForm" class="space-y-4">
-      <div class="uiverse-input-wrapper">
-        <input id="loginEmail" type="email" required placeholder="Email">
+      <div>
+        <label for="loginEmail" class="block text-[13px] font-medium text-[#2f3d35] mb-1.5">Email</label>
+        <div class="uiverse-input-wrapper">
+          <input id="loginEmail" type="email" required autocomplete="email" placeholder="you@example.com">
+        </div>
       </div>
-      <div class="uiverse-input-wrapper">
-        <input id="loginPassword" type="password" required placeholder="Password">
+      <div>
+        <label for="loginPassword" class="block text-[13px] font-medium text-[#2f3d35] mb-1.5">Password</label>
+        <div class="uiverse-input-wrapper">
+          <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Enter your password">
+        </div>
       </div>
-      <p id="loginError" class="text-sm text-red-600"></p>
-      <button class="uiverse-btn w-full justify-center">
+      <p id="loginError" class="text-sm text-red-700 font-medium" role="alert"></p>
+      <button type="submit" class="uiverse-btn w-full justify-center">
         <span class="span-mother"><span>L</span><span>o</span><span>g</span><span>i</span><span>n</span></span>
-        <span class="span-mother2"><span>L</span><span>o</span><span>g</span><span>i</span><span>n</span></span>
+        <span class="span-mother2" aria-hidden="true"><span>L</span><span>o</span><span>g</span><span>i</span><span>n</span></span>
       </button>
     </form>
     <form id="registerForm" class="space-y-4 hidden">
-      <div class="uiverse-input-wrapper">
-        <input id="regEmail" type="email" required placeholder="Email">
+      <div>
+        <label for="regEmail" class="block text-[13px] font-medium text-[#2f3d35] mb-1.5">Email</label>
+        <div class="uiverse-input-wrapper">
+          <input id="regEmail" type="email" required autocomplete="email" placeholder="you@example.com">
+        </div>
       </div>
-      <div class="uiverse-input-wrapper">
-        <input id="regPassword" type="password" required minlength="8" placeholder="Password (min 8 characters)">
+      <div>
+        <label for="regPassword" class="block text-[13px] font-medium text-[#2f3d35] mb-1.5">Password</label>
+        <div class="uiverse-input-wrapper">
+          <input id="regPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="Minimum 8 characters">
+        </div>
       </div>
-      <p id="regError" class="text-sm text-red-600"></p>
-      <button class="uiverse-btn w-full justify-center">
+      <p id="regError" class="text-sm text-red-700 font-medium" role="alert"></p>
+      <button type="submit" class="uiverse-btn w-full justify-center">
         <span class="span-mother"><span>R</span><span>e</span><span>g</span><span>i</span><span>s</span><span>t</span><span>e</span><span>r</span></span>
-        <span class="span-mother2"><span>R</span><span>e</span><span>g</span><span>i</span><span>s</span><span>t</span><span>e</span><span>r</span></span>
+        <span class="span-mother2" aria-hidden="true"><span>R</span><span>e</span><span>g</span><span>i</span><span>s</span><span>t</span><span>e</span><span>r</span></span>
       </button>
     </form>
   </div>

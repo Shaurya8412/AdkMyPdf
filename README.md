@@ -91,6 +91,31 @@ flowchart TD
 
 ---
 
+## Features
+
+- **Full-Stack Web Interface (`/`):** Served directly by FastAPI with an editorial landing page and a sage-green glassmorphic workspace featuring login/register modals, a drag-and-drop PDF upload dropzone with live progress bar, document library, chat view, and semantic search tab.
+- **Zero-Black-Box RAG Pipeline:** Built from first principles without LangChain or LlamaIndex—page-by-page extraction with PyMuPDF, recursive character chunking (`700` chars / `150` overlap), local 384-dim `all-MiniLM-L6-v2` embeddings, and per-document FAISS `IndexFlatIP` cosine similarity search.
+- **Grounded Answers & Clickable Page Citations:** Every factual answer cites numbered source excerpts (`[1]`, `[2]`), rendered in the UI as clickable citation pills that expand the exact page text; questions lacking sufficient evidence are explicitly refused (`INSUFFICIENT_EVIDENCE`).
+- **Neighbor Chunk Expansion:** Automatically fetches succeeding adjacent chunks (`chunk_index + 1`) for top matches so answers preserve complete thoughts across chunk boundaries.
+- **Automatic PDF Summaries:** Generates a 5–8 sentence overview from evenly sampled chunks on upload (`app/services/summarizer.py`), stored per document, displayed behind a **Summary** toggle in the library, and used to answer broad document-level questions.
+- **Single-Document or Library-Wide Scoping:** Click any PDF in the library to scope chat and semantic search strictly to that document, or clear selection to query across all your uploaded documents.
+- **Direct Semantic Vector Search (`/search`):** Dedicated search endpoint and UI tab returning ranked excerpts, page numbers, and similarity percentages (`MIN_SCORE=0.25`).
+- **Multi-Tenant Document Management (`/documents`):** Register/login accounts, stream-validated PDF uploads (up to 20 MB and 150 pages), chunk inspection, and clean deletion of both PDFs and FAISS vector indexes.
+- **Resilient LLM Integration:** Connects to Groq (`openai/gpt-oss-120b`) or any OpenAI-compatible API with automatic exponential backoff retries on `429`, `5xx`, and timeout errors.
+
+---
+
+## Security
+
+- ✅ **Server-side API keys & secrets:** `LLM_API_KEY` and `JWT_SECRET_KEY` are loaded via `pydantic-settings` on the backend and never exposed to the browser.
+- ✅ **Multi-tenant query-level data isolation:** Every `/documents`, `/search`, and `/chat` query scopes records to `Document.owner_id == current_user.id` and isolates files under `storage/uploads/<user_id>/`, returning `404` for unauthorized access.
+- ✅ **Argon2id hashing & timing equalization:** Passwords are hashed with memory-hard Argon2id (`pwdlib`) and verified in constant time (running a dummy hash check on nonexistent emails to prevent timing-based user enumeration).
+- ✅ **Upload validation & AI prompt guardrails:** Streams PDF uploads while verifying `%PDF-` magic bytes, 20 MB size limits, and 150-page caps; validates chat/search inputs (`1–1000` chars); strips `<context>` and `<overview>` XML tags from document text and instructs the LLM to treat retrieved text as untrusted data.
+- ✅ **Sliding-window rate limiting:** Protects `POST /documents` uploads (`10` requests per 60-second window per user) with `429 Too Many Requests` and `Retry-After` headers (`app/core/rate_limit.py`).
+- ✅ **CORS & privacy-safe request tracing:** FastAPI `CORSMiddleware` configured in `app/main.py`, with UUIDv4 `X-Request-ID` logging that records status and latency without logging chat questions or document excerpts.
+
+---
+
 ## How AskMyPdf Works
 
 AskMyPdf is architected around six core engineering subsystems:
@@ -147,39 +172,44 @@ AskMyPdf is architected around six core engineering subsystems:
 
 ---
 
-## Repository Structure
+## Project Structure
 
 ```text
-AskMyPdf/
+AdkMyPdf/
 ├── app/
 │   ├── api/                          # FastAPI route handlers
-│   │   ├── auth.py                   # User registration, login, and profile
-│   │   ├── chat.py                   # RAG question-answering with LLM synthesis
-│   │   ├── documents.py              # PDF upload, document listing, deletion
-│   │   └── search.py                 # Direct semantic vector search
+│   │   ├── auth.py                   # User registration, login, and profile (/auth)
+│   │   ├── chat.py                   # RAG question-answering & grounding (/chat)
+│   │   ├── documents.py              # PDF upload, listing, chunks, deletion (/documents)
+│   │   └── search.py                 # Direct semantic vector search (/search)
 │   ├── core/                         # Configuration and cross-cutting concerns
 │   │   ├── config.py                 # Pydantic Settings (.env configuration)
-│   │   ├── logging_config.py         # Request logging and X-Request-ID middleware
+│   │   ├── logging_config.py         # Structured logging and X-Request-ID middleware
 │   │   └── rate_limit.py             # Sliding-window in-memory rate limiter
 │   ├── db/                           # Database layer
 │   │   ├── database.py               # SQLAlchemy engine, sessionmaker, and Base
-│   │   └── models.py                 # User, Document, and Chunk ORM tables
+│   │   └── models.py                 # User, Document, and Chunk ORM models
 │   ├── schemas/                      # Pydantic validation schemas
-│   │   ├── auth.py                   # Token, login, user schemas
-│   │   ├── chat.py                   # Chat request & response schemas
-│   │   ├── documents.py              # Document metadata schemas
-│   │   └── search.py                 # Query & search hit schemas
+│   │   ├── auth.py                   # Token, login, and user schemas
+│   │   ├── chat.py                   # Chat request, citation source & response schemas
+│   │   ├── documents.py              # Document and chunk metadata schemas
+│   │   └── search.py                 # Search request & result schemas
 │   ├── security/                     # Cryptographic operations
-│   │   └── auth.py                   # Argon2id hashing & JWT encode/decode
+│   │   └── auth.py                   # Argon2id hashing & HS256 JWT encode/decode
 │   ├── services/                     # Domain services (RAG pipeline)
 │   │   ├── chunker.py                # Recursive character text chunker
 │   │   ├── embeddings.py             # Sentence-Transformers local embedding model
-│   │   ├── llm_client.py             # Groq/OpenAI client with retry backoff
-│   │   ├── pdf_processor.py          # PyMuPDF parser & page validation
-│   │   ├── rag_service.py            # RAG orchestration & prompt preparation
+│   │   ├── llm_client.py             # Groq / OpenAI-compatible client with backoff retry
+│   │   ├── pdf_processor.py          # PyMuPDF parser & page/magic-byte validation
+│   │   ├── rag_service.py            # Prompt construction, XML tag stripping & grounding
 │   │   ├── retrieval.py              # FAISS search & neighbor chunk expansion
-│   │   └── vector_store.py           # FAISS index builder, searcher & serializer
-│   └── main.py                       # FastAPI application setup & lifespan
+│   │   ├── summarizer.py             # Upload-time PDF overview generator
+│   │   └── vector_store.py           # FAISS index builder, searcher & disk serializer
+│   ├── static/                       # Web UI served directly by FastAPI at /
+│   │   ├── app.js                    # Auth, upload, library, chat & search client logic
+│   │   ├── hero-bg.jpg               # Editorial landing & workspace background artwork
+│   │   └── index.html                # Responsive HTML/TailwindCSS landing & app UI
+│   └── main.py                       # FastAPI app setup, CORS, lifespan & static mount
 │
 ├── scripts/                          # Diagnostic & evaluation tools
 │   ├── check_chunk_lengths.py        # Chunk size distribution validator
@@ -203,11 +233,15 @@ AskMyPdf/
 │   ├── test_search.py                # Semantic search endpoint tests
 │   └── test_vector_store.py          # FAISS vector index serialization tests
 │
-├── .env.example                      # Template environment variable configurations
-├── .gitignore                        # Git ignore file protecting .env and storage/
-├── DECISIONS.md                      # 34 Architectural Decision Records (ADRs)
+├── .dockerignore                     # Excludes tests, venv, storage & docs from Docker image
+├── .env.example                      # Template environment variable configuration
+├── .gitignore                        # Protects .env, storage/, .venv/ and caches
+├── DECISIONS.md                      # Architectural Decision Records (D1–D39)
+├── Dockerfile                        # Production container image (Python 3.12-slim)
 ├── pytest.ini                        # Pytest root configuration
-└── requirements.txt                  # Python dependencies
+├── render.yaml                       # Render Blueprint infrastructure specification
+├── requirements.txt                  # Python dependencies
+└── runtime.txt                       # Python runtime version pin (python-3.12.6)
 ```
 
 ---
@@ -240,8 +274,8 @@ Clone the repository and install dependencies inside a virtual environment:
 
 ```bash
 # Clone the repository
-git clone https://github.com/Shaurya8412/AskMyPdf.git
-cd AskMyPdf
+git clone https://github.com/Shaurya8412/AdkMyPdf.git
+cd AdkMyPdf
 
 # Create virtual environment
 python -m venv .venv
@@ -322,6 +356,34 @@ pytest tests/test_auth.py tests/test_rate_limit.py
 
 ---
 
+## Deployment
+
+The application is deployed on **[Render](https://adkmypdf.onrender.com)** with automatic deployments from the `main` branch.
+
+### Deploy Your Own on Render
+1. Fork this repository
+2. Create a new **Web Service** (or **Blueprint** using `render.yaml`) on [Render](https://dashboard.render.com) and connect your forked repo
+3. Configure the build and start commands (already pre-defined in `render.yaml`):
+   - **Build Command:** `pip install --upgrade pip && pip install torch --index-url https://download.pytorch.org/whl/cpu && pip install -r requirements.txt`
+   - **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+   - **Health Check Path:** `/health`
+4. Add required environment variables in the Render dashboard:
+   - `JWT_SECRET_KEY` (secure random string)
+   - `LLM_API_KEY` (your Groq or OpenAI-compatible API key)
+   - `PYTHON_VERSION=3.12.6` (optional: `LLM_BASE_URL`, `LLM_MODEL`)
+5. Deploy!
+
+### Docker Setup
+```bash
+# Build the production image (pre-downloads all-MiniLM-L6-v2)
+docker build -t askmypdf .
+
+# Run the container with your .env configuration
+docker run -p 8000:8000 --env-file .env askmypdf
+```
+
+---
+
 ## Architectural Decision Records (ADRs)
 
 Every major engineering decision in AskMyPdf is documented in [DECISIONS.md](DECISIONS.md) with context, alternatives considered, trade-offs, and verification steps. Highlights include:
@@ -330,3 +392,17 @@ Every major engineering decision in AskMyPdf is documented in [DECISIONS.md](DEC
 - **D16:** Synchronous upload processing vs. asynchronous worker queue considerations.
 - **D29:** Neighbor expansion design for recovering context across chunk boundaries.
 - **D30 / D31:** Exponential backoff retry strategies and sliding-window rate limit defense.
+- **D37 / D38 / D39:** FastAPI-served static web UI, upload-time PDF summaries, and document library summary toggles.
+
+---
+
+## Contributing
+
+Contributions are welcome! Please:
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Run the test suite to verify your changes (`pytest`)
+4. Commit your changes (`git commit -m 'Add amazing feature'`)
+5. Push to the branch (`git push origin feature/amazing-feature`)
+6. Open a Pull Request
