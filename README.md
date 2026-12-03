@@ -235,7 +235,7 @@ AdkMyPdf/
 ├── .dockerignore                     # Excludes tests, venv, storage & docs from Docker image
 ├── .env.example                      # Template environment variable configuration
 ├── .gitignore                        # Protects .env, storage/, .venv/ and caches
-├── DECISIONS.md                      # Architectural Decision Records (D1–D39)
+├── DECISIONS.md                      # Architectural Decision Records (D1–D45)
 ├── Dockerfile                        # Production container image (Python 3.12-slim)
 ├── pytest.ini                        # Pytest root configuration
 ├── render.yaml                       # Render Blueprint infrastructure specification

@@ -1159,3 +1159,35 @@ Reconsider if: Interactive complexity grows to warrant a component test suite (e
 
 Status: Done and verified locally (D44).
 Summary of UI, deployment, and craft refinements: done and tested (D40-D44).
+
+## D45 — Feature-led README positioning, grounded capability documentation, and repo hygiene
+
+Context: Following the full-stack UI, upload-time summarization, and Render deployment milestones (D37–D44), the repository's `README.md` Features section was overly dense and framed around internal module names rather than user-facing capabilities. At the same time, reviewing the project alongside external RAG benchmarks highlighted the importance of documenting only verified system behavior—keeping roadmap items and unmeasured baseline percentages separate from what AskMyPdf delivers and proves today.
+
+Decision: Rewrite the `## Features` section in `README.md` into eight scannable, capability-first points (Accounts & isolation, Drag-and-drop upload, Automatic summaries, Grounded chat, Neighbor expansion, Honest refusals, Semantic search, and Production hardening), update `README.md`'s ADR index reference from `(D1–D39)` to `(D1–D45)`, and record a clear summary of what the complete system now does in production.
+
+What AskMyPdf does now (current system baseline):
+- Multi-tenant document workspace: Argon2id password hashing + HS256 JWT sessions with query-level `owner_id` scoping (unauthorized document IDs return `404`) and per-user upload directories.
+- Validated PDF ingestion: Streams uploads (max `20 MB`, `150` pages) with `%PDF-` signature checks, extracts text per page via PyMuPDF, splits each page using a recursive boundary-aware chunker (`700` chars / `150` overlap), embeds locally via `all-MiniLM-L6-v2` (384-dim), builds one atomic `.faiss` `IndexFlatIP` file per document for clean deletion, and generates a 5–8 sentence upload-time overview from sampled chunks.
+- Grounded retrieval & Q&A: Embeds user queries against scoped FAISS indexes with a `0.25` cosine similarity threshold (`MIN_SCORE`), expands top matches with `chunk_index + 1` neighbor recovery, packs `<overview>` and `<context>` within strict character budgets while stripping colliding tags, calls Groq/OpenAI-compatible LLMs with exponential-backoff retries, verifies `[n]` citations back to exact `(document_id, filename, page_number, text)` sources, and returns explicit refusals when evidence is insufficient (`6/6` grounded citations and `6/6` clean out-of-scope refusals observed in `chat_eval.txt`).
+- Operational hardening & UI: Enforces sliding-window rate limiting, attaches `X-Request-ID` headers without logging sensitive content, serves a responsive sage-green editorial web UI from FastAPI `/`, and ships via Docker and Render (`https://adkmypdf.onrender.com`).
+
+Reasoning: Framing documentation around concrete user capabilities, verified architectural boundaries, and observed evaluation results makes the repository immediately clear to technical reviewers and recruiters without conflating implemented behavior with unbuilt future work (such as background Celery queues, Alembic migrations, or unrun baseline comparison benchmarks).
+
+Alternatives considered: (a) Leaving the original module-centric Features list in `README.md`. (b) Rewriting claims to quote generic industry percentages (e.g., unmeasured hallucination-reduction deltas) before running a controlled baseline benchmark.
+
+Comparison: Option (a) buries user-visible guarantees (such as `404` owner isolation, `0.25` refusal cutoffs, and clean per-document index deletion) inside implementation prose. Option (b) introduces indefensible metrics that contradict the repo's engineering discipline.
+
+Why not the alternatives: Honest, capability-led documentation backed by actual code behavior (`config.py`, `rag_service.py`, `retrieval.py`) and recorded outputs (`chat_eval.txt`) builds stronger engineering credibility.
+
+Trade-offs: Keeping metrics strictly grounded means `README.md` does not advertise comparative baseline percentages until a dedicated baseline benchmark script is implemented and run.
+
+System impact: Documentation only (`README.md`, `DECISIONS.md`). Zero runtime, API, database, or UI code changes.
+
+Reconsider if: Token-aware/deduplicated context packing and a controlled baseline vs. AskMyPdf hallucination benchmark script are added later (which should be recorded in a new ADR with measured results).
+
+Verification: Verified `README.md` and `DECISIONS.md` against the current codebase (`app/core/config.py`, `app/api/documents.py`, `app/api/chat.py`, `app/services/retrieval.py`, `app/services/rag_service.py`, `chat_eval.txt`), ran the `pytest` suite, and confirmed `origin/main` is synced on GitHub.
+
+Interview Q: "Why maintain Architectural Decision Records (`DECISIONS.md`) alongside `README.md`?" Answer: `README.md` explains *what* the system does and how to run it for users and reviewers, while `DECISIONS.md` captures *why* each trade-off was made, what alternatives were rejected, and what conditions should trigger revisiting a design later.
+
+Status: Done and verified (D45).
