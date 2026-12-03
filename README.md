@@ -93,15 +93,14 @@ flowchart TD
 
 ## Features
 
-- **Full-Stack Web Interface (`/`):** Served directly by FastAPI with an editorial landing page and a sage-green glassmorphic workspace featuring login/register modals, a drag-and-drop PDF upload dropzone with live progress bar, document library, chat view, and semantic search tab.
-- **Zero-Black-Box RAG Pipeline:** Built from first principles without LangChain or LlamaIndex—page-by-page extraction with PyMuPDF, recursive character chunking (`700` chars / `150` overlap), local 384-dim `all-MiniLM-L6-v2` embeddings, and per-document FAISS `IndexFlatIP` cosine similarity search.
-- **Grounded Answers & Clickable Page Citations:** Every factual answer cites numbered source excerpts (`[1]`, `[2]`), rendered in the UI as clickable citation pills that expand the exact page text; questions lacking sufficient evidence are explicitly refused (`INSUFFICIENT_EVIDENCE`).
-- **Neighbor Chunk Expansion:** Automatically fetches succeeding adjacent chunks (`chunk_index + 1`) for top matches so answers preserve complete thoughts across chunk boundaries.
-- **Automatic PDF Summaries:** Generates a 5–8 sentence overview from evenly sampled chunks on upload (`app/services/summarizer.py`), stored per document, displayed behind a **Summary** toggle in the library, and used to answer broad document-level questions.
-- **Single-Document or Library-Wide Scoping:** Click any PDF in the library to scope chat and semantic search strictly to that document, or clear selection to query across all your uploaded documents.
-- **Direct Semantic Vector Search (`/search`):** Dedicated search endpoint and UI tab returning ranked excerpts, page numbers, and similarity percentages (`MIN_SCORE=0.25`).
-- **Multi-Tenant Document Management (`/documents`):** Register/login accounts, stream-validated PDF uploads (up to 20 MB and 150 pages), chunk inspection, and clean deletion of both PDFs and FAISS vector indexes.
-- **Resilient LLM Integration:** Connects to Groq (`openai/gpt-oss-120b`) or any OpenAI-compatible API with automatic exponential backoff retries on `429`, `5xx`, and timeout errors.
+- 🔐 **Accounts & isolation** — Register/login with Argon2id-hashed passwords and JWT sessions; every query is scoped to the owner, so other users' documents are invisible (`404`)
+- 📄 **Drag-and-drop upload** — Max 20 MB / 150 pages, streamed to disk, PDF signature and page-count validated, with a live progress bar
+- 📝 **Automatic summaries** — A 5–8 sentence summary is generated at upload from chunks sampled across the whole document and stored with it
+- 💬 **Grounded chat** — Answers only from retrieved excerpts, with clickable page tags that open the exact source text
+- 🧩 **Neighbor expansion** — The chunk after each top match is added to recover sentences split across chunk boundaries
+- 🚫 **Honest refusals** — A 0.25 similarity cutoff keeps weak evidence out; if the answer is not in your documents, it says so
+- 🔍 **Semantic search** — Search tab showing matching passages with page numbers and match scores
+- 🛡️ **Production hardening** — Sliding-window rate limiting, LLM retries with exponential backoff, per-request logging IDs, one FAISS index per document for clean deletion
 
 ---
 
